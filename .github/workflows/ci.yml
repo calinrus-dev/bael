@@ -45,6 +45,8 @@ jobs:
           cargo test -p bael-ast
           cargo test -p bael-graph
           cargo test -p bael-audit
+          cargo test -p bael-git
+          cargo test -p bael-memory
           cargo test -p bael-pack
           cargo test -p bael-pack --no-default-features
           cargo test -p bael-mcp

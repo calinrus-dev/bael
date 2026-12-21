@@ -19,6 +19,8 @@ bael-scan = { path = "../../../crates/bael-scan" }
 bael-ast = { path = "../../../crates/bael-ast" }
 bael-graph = { path = "../../../crates/bael-graph" }
 bael-audit = { path = "../../../crates/bael-audit" }
+bael-git = { path = "../../../crates/bael-git" }
+bael-memory = { path = "../../../crates/bael-memory" }
 bael-pack = { path = "../../../crates/bael-pack" }
 bael-mcp = { path = "../../../crates/bael-mcp" }
 

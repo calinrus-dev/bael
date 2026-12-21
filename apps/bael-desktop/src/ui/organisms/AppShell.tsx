@@ -42,7 +42,6 @@ interface NavItem {
   id: NavViewId;
   label: string;
   icon: ReactNode;
-  phase?: "P3";
 }
 
 const PRIMARY_NAV: NavItem[] = [
@@ -51,12 +50,9 @@ const PRIMARY_NAV: NavItem[] = [
   { id: "graph", label: "Graph & AST", icon: <Network size={16} strokeWidth={1.75} /> },
   { id: "analytics", label: "Analytics & X-Ray", icon: <BarChart3 size={16} strokeWidth={1.75} /> },
   { id: "audit", label: "Quality Audit", icon: <ShieldCheck size={16} strokeWidth={1.75} /> },
+  { id: "git", label: "Git & GitHub", icon: <GitBranch size={16} strokeWidth={1.75} /> },
+  { id: "brain", label: "Docs & Brain", icon: <BookOpen size={16} strokeWidth={1.75} /> },
   { id: "agents", label: "Agents & MCP", icon: <Bot size={16} strokeWidth={1.75} /> },
-];
-
-const ROADMAP_NAV: NavItem[] = [
-  { id: "git", label: "Git & GitHub", icon: <GitBranch size={16} strokeWidth={1.75} />, phase: "P3" },
-  { id: "brain", label: "Docs & Brain", icon: <BookOpen size={16} strokeWidth={1.75} />, phase: "P3" },
 ];
 
 export function AppShell({
@@ -224,43 +220,6 @@ export function AppShell({
                 </button>
               );
             })}
-
-            <div className="my-2 h-px bg-[var(--border-subtle)]" />
-
-            {!sidebarCollapsed ? (
-              <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
-                Roadmap
-              </div>
-            ) : null}
-            {ROADMAP_NAV.map((item) => {
-              const active = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={active ? "page" : undefined}
-                  title={sidebarCollapsed ? `${item.label} (${item.phase})` : undefined}
-                  onClick={() => onSelectView(item.id)}
-                  className={`relative flex items-center gap-2.5 h-8 px-2.5 rounded-[6px] text-[12px] cursor-pointer transition-colors duration-100 border ${
-                    active
-                      ? "bg-[var(--bg-active)] text-[var(--text-primary)] border-[var(--border-hover)]"
-                      : "bg-transparent text-[var(--text-muted)] border-transparent hover:bg-[var(--bg-hover)] hover:text-[var(--text-secondary)]"
-                  } ${sidebarCollapsed ? "justify-center px-0" : ""}`}
-                >
-                  <span>{item.icon}</span>
-                  {!sidebarCollapsed ? (
-                    <>
-                      <span className="truncate">{item.label}</span>
-                      {item.phase ? (
-                        <span className="ml-auto font-mono-tabular text-[10px] text-[var(--text-muted)]">
-                          {item.phase}
-                        </span>
-                      ) : null}
-                    </>
-                  ) : null}
-                </button>
-              );
-            })}
           </div>
 
           {!sidebarCollapsed ? (
@@ -278,7 +237,7 @@ export function AppShell({
 
         <main className="flex-1 min-w-0 min-h-0 overflow-hidden p-3">
           <h1 className="sr-only">
-            Bael — {PRIMARY_NAV.find((n) => n.id === activeView)?.label ?? ROADMAP_NAV.find((n) => n.id === activeView)?.label ?? "Workbench"}
+            Bael — {PRIMARY_NAV.find((n) => n.id === activeView)?.label ?? "Workbench"}
           </h1>
           {children}
         </main>

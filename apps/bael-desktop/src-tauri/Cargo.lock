@@ -133,8 +133,10 @@ version = "0.1.0"
 dependencies = [
  "bael-ast",
  "bael-audit",
+ "bael-git",
  "bael-graph",
  "bael-mcp",
+ "bael-memory",
  "bael-model",
  "bael-pack",
  "bael-scan",
@@ -146,6 +148,16 @@ dependencies = [
  "tauri-plugin-dialog",
  "toml 0.8.23",
  "window-vibrancy 0.6.0",
+]
+
+[[package]]
+name = "bael-git"
+version = "0.1.0"
+dependencies = [
+ "bael-model",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -163,13 +175,25 @@ version = "0.1.0"
 dependencies = [
  "bael-ast",
  "bael-audit",
+ "bael-git",
  "bael-graph",
+ "bael-memory",
  "bael-model",
  "bael-pack",
  "bael-scan",
  "schemars 0.8.22",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "bael-memory"
+version = "0.1.0"
+dependencies = [
+ "bael-model",
+ "serde",
+ "thiserror 2.0.21",
+ "toml 0.8.23",
 ]
 
 [[package]]
