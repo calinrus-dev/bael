@@ -16,6 +16,9 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+bael-ast.workspace = true
+bael-audit.workspace = true
+bael-graph.workspace = true
 bael-mcp.workspace = true
 bael-model.workspace = true
 bael-pack.workspace = true

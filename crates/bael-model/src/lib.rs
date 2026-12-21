@@ -1,14 +1,20 @@
 //! Pure, zero-IO domain types for the Bael engineering workbench.
 //!
 //! Boundary inputs are parsed into validated value objects ([`RepoPath`],
-//! [`TokenBudget`], [`LineRange`], [`PresetName`]) so downstream crates can
-//! rely on domain invariants without defensive checks.
+//! [`TokenBudget`], [`LineRange`], [`PresetName`], [`SymbolId`], [`AuditRule`])
+//! so downstream crates can rely on domain invariants without defensive checks.
 
+mod analysis;
 mod domain;
 mod error;
 mod types;
 
-pub use domain::{LineRange, PresetName, RepoPath, TokenBudget};
+pub use analysis::{
+    AuditConfig, AuditFinding, AuditReport, AuditSeverity, AuditSummary, DependencyGraph,
+    FileOutline, GraphEdge, GraphNode, ImpactNode, ImpactReport, ImportKind, LayerRule, RawImport,
+    Symbol, SymbolKind, SymbolSlice, Visibility,
+};
+pub use domain::{AuditRule, LineRange, PresetName, RepoPath, SymbolId, TokenBudget};
 pub use error::{BaelError, Result};
 pub use types::{
     BaelConfig, DirStats, DirSummary, ExportMode, FileEntry, FileRole, Hotspot, Language,

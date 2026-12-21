@@ -4,9 +4,9 @@ expression: trunc_out.markdown
 ---
 # sample_polyglot — Context Pack
 
-> Mode: `full` | Files: 3 | Lines: 25 | Estimated tokens: ~251
+> Mode: `full` | Files: 2 | Lines: 17 | Estimated tokens: ~200
 
-## shaders/pbr.slang
+## shaders/common.slang
 
 ```slang
 struct SurfaceInput {
@@ -14,40 +14,31 @@ struct SurfaceInput {
     float roughness;
 };
 
+float3 safeNormalize(float3 v) {
+    float lenSq = dot(v, v);
+    return lenSq > 1e-6 ? v * rsqrt(lenSq) : float3(0.0, 1.0, 0.0);
+}
+```
+
+## shaders/pbr.slang
+
+```slang
+#include "common.slang"
+
 [shader("fragment")]
 float4 pbrMain(SurfaceInput input) : SV_Target {
-    float ndotl = max(dot(normalize(input.normal), float3(0.0, 1.0, 0.0)), 0.0);
+    float3 n = safeNormalize(input.normal);
+    float ndotl = max(dot(n, float3(0.0, 1.0, 0.0)), 0.0);
     return float4(ndotl, ndotl, ndotl, 1.0);
 }
 ```
 
-## shaders/post.glsl
-
-```glsl
-#version 460 core
-
-layout(location = 0) in vec2 v_uv;
-layout(location = 0) out vec4 o_color;
-
-void main() {
-    o_color = vec4(v_uv, 0.5, 1.0);
-}
-```
-
-## src/kernel.mojo
-
-```mojo
-struct Vec3:
-    var x: Float32
-    var y: Float32
-    var z: Float32
-
-fn dot_product(a: Vec3, b: Vec3) -> Float32:
-    return a.x * b.x + a.y * b.y + a.z * b.z
-```
-
 ## Omitted Files
 
-- `src/main.rs` (~77 tok, budget exceeded)
+- `shaders/post.glsl` (~63 tok, budget exceeded)
+- `src/kernel.mojo` (~164 tok, budget exceeded)
+- `src/main.rs` (~119 tok, budget exceeded)
 - `src/math.c` (~76 tok, budget exceeded)
 - `src/math.h` (~43 tok, budget exceeded)
+- `src/sim.rs` (~102 tok, budget exceeded)
+- `src/vec.mojo` (~111 tok, budget exceeded)

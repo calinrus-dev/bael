@@ -8,6 +8,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::protocol::{CallToolResult, ToolDefinition};
+use crate::tools_analysis::{
+    AuditArgs, GraphArgs, ImpactArgs, OutlineArgs, SliceArgs, exec_audit, exec_graph, exec_impact,
+    exec_outline, exec_slice,
+};
 
 /// Arguments for `bael_overview`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -65,7 +69,7 @@ pub struct PackArgs {
     /// Named preset from `.bael/config.toml`.
     #[serde(default)]
     pub preset: Option<String>,
-    /// Export mode: `full`, `tree`, or `diff` (default: `full`).
+    /// Export mode: `full`, `skeleton`, `tree`, or `diff` (default: `full`).
     #[serde(default)]
     pub mode: Option<ExportMode>,
     /// Positive upper token budget to prevent flooding context.
@@ -99,8 +103,33 @@ pub fn tool_definitions() -> Vec<ToolDefinition> {
         },
         ToolDefinition {
             name: "bael_pack".to_owned(),
-            description: "Export deterministic Markdown context (full files, tree, or git diff) with path/glob/role/preset filtering and strict token budget enforcement.".to_owned(),
+            description: "Export deterministic Markdown context (`full`, `skeleton`, `tree`, or `diff`) with path/glob/role/preset filtering and strict token budget enforcement.".to_owned(),
             input_schema: schema_json::<PackArgs>(),
+        },
+        ToolDefinition {
+            name: "bael_outline".to_owned(),
+            description: "Extract a structural symbol outline (functions, methods, structs, traits, shaders, headings) with signatures, visibility, and 1-based line ranges.".to_owned(),
+            input_schema: schema_json::<OutlineArgs>(),
+        },
+        ToolDefinition {
+            name: "bael_slice".to_owned(),
+            description: "Slice exact 1-based line-numbered source code for a named or qualified symbol from a file without reading the entire file.".to_owned(),
+            input_schema: schema_json::<SliceArgs>(),
+        },
+        ToolDefinition {
+            name: "bael_graph".to_owned(),
+            description: "Build the intra-repository dependency graph across Mojo, Rust, C/C++, Shaders, Python, and TS/JS with Tarjan cycle detection and orphan analysis.".to_owned(),
+            input_schema: schema_json::<GraphArgs>(),
+        },
+        ToolDefinition {
+            name: "bael_impact".to_owned(),
+            description: "Compute reverse-dependency blast radius for a target file: direct dependents, transitive dependents, affected tests, and hop depths.".to_owned(),
+            input_schema: schema_json::<ImpactArgs>(),
+        },
+        ToolDefinition {
+            name: "bael_audit".to_owned(),
+            description: "Run engineering quality audit (file length hotspots, oversized functions, dependency cycles, architectural layer violations, and TODO/FIXME markers).".to_owned(),
+            input_schema: schema_json::<AuditArgs>(),
         },
     ]
 }
@@ -126,6 +155,26 @@ pub(crate) fn dispatch_tool(name: &str, args: Value) -> Result<CallToolResult> {
         "bael_pack" => {
             let parsed: PackArgs = parse_args(name, args)?;
             exec_pack(parsed)
+        }
+        "bael_outline" => {
+            let parsed: OutlineArgs = parse_args(name, args)?;
+            exec_outline(parsed)
+        }
+        "bael_slice" => {
+            let parsed: SliceArgs = parse_args(name, args)?;
+            exec_slice(parsed)
+        }
+        "bael_graph" => {
+            let parsed: GraphArgs = parse_args(name, args)?;
+            exec_graph(parsed)
+        }
+        "bael_impact" => {
+            let parsed: ImpactArgs = parse_args(name, args)?;
+            exec_impact(parsed)
+        }
+        "bael_audit" => {
+            let parsed: AuditArgs = parse_args(name, args)?;
+            exec_audit(parsed)
         }
         other => Err(BaelError::Protocol {
             code: crate::protocol::ERR_INVALID_PARAMS,

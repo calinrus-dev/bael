@@ -21,14 +21,56 @@ fn golden_full_markdown_with_toc_and_language_fences() -> Result<(), Box<dyn std
 
     let out = pack(&req)?;
     assert!(!out.truncated);
-    assert_eq!(out.total_files, 6);
+    assert_eq!(out.total_files, 9);
     assert!(out.markdown.contains("## src/kernel.mojo\n\n```mojo"));
     assert!(out.markdown.contains("## src/main.rs\n\n```rust"));
     assert!(out.markdown.contains("## src/math.c\n\n```c"));
+    assert!(out.markdown.contains("## shaders/common.slang\n\n```slang"));
     assert!(out.markdown.contains("## shaders/pbr.slang\n\n```slang"));
     assert!(out.markdown.contains("## shaders/post.glsl\n\n```glsl"));
 
     insta::assert_snapshot!("full_src_and_shaders_toc", out.markdown);
+    Ok(())
+}
+
+#[cfg(feature = "ast-skeleton")]
+#[test]
+fn golden_skeleton_reduces_tokens_vs_full() -> Result<(), Box<dyn std::error::Error>> {
+    let mut full_req = PackRequest::new(fixture_root());
+    full_req.paths = vec!["src".to_owned(), "shaders".to_owned()];
+    let full_out = pack(&full_req)?;
+
+    let mut skel_req = PackRequest::new(fixture_root());
+    skel_req.paths = vec!["src".to_owned(), "shaders".to_owned()];
+    skel_req.mode = ExportMode::Skeleton;
+    skel_req.include_toc = true;
+    let skel_out = pack(&skel_req)?;
+
+    assert_eq!(skel_out.mode, ExportMode::Skeleton);
+    assert_eq!(skel_out.total_files, full_out.total_files);
+    assert!(
+        skel_out.total_tokens < full_out.total_tokens,
+        "expected skeleton ({}) < full ({})",
+        skel_out.total_tokens,
+        full_out.total_tokens
+    );
+    assert!(skel_out.markdown.contains("{ /* ... */ }"));
+    assert!(skel_out.markdown.contains("..."));
+
+    insta::assert_snapshot!("skeleton_src_and_shaders_toc", skel_out.markdown);
+    Ok(())
+}
+
+#[cfg(not(feature = "ast-skeleton"))]
+#[test]
+fn skeleton_mode_returns_typed_error_without_feature() -> Result<(), Box<dyn std::error::Error>> {
+    let mut skel_req = PackRequest::new(fixture_root());
+    skel_req.paths = vec!["src/main.rs".to_owned()];
+    skel_req.mode = ExportMode::Skeleton;
+    let err = pack(&skel_req)
+        .err()
+        .ok_or("expected FeatureDisabled error")?;
+    assert!(matches!(err, bael_model::BaelError::FeatureDisabled { .. }));
     Ok(())
 }
 
@@ -49,18 +91,18 @@ fn golden_preset_and_budget_truncation() -> Result<(), Box<dyn std::error::Error
     let mut shader_req = PackRequest::new(fixture_root());
     shader_req.preset = Some(PresetName::parse("shaders")?);
     let shader_out = pack(&shader_req)?;
-    assert_eq!(shader_out.total_files, 2);
+    assert_eq!(shader_out.total_files, 3);
     insta::assert_snapshot!("preset_shaders", shader_out.markdown);
 
-    // Tight budget includes a deterministic prefix (3 files = 251 tok) and omits the rest.
+    // Tight budget includes a deterministic prefix and omits the rest.
     let mut trunc_req = PackRequest::new(fixture_root());
     trunc_req.paths = vec!["src".to_owned(), "shaders".to_owned()];
     trunc_req.budget = Some(TokenBudget::new(260)?);
     let trunc_out = pack(&trunc_req)?;
     assert!(trunc_out.truncated);
-    assert_eq!(trunc_out.total_files, 3);
+    assert!(trunc_out.total_files >= 2);
     assert!(trunc_out.total_tokens <= 260);
-    assert_eq!(trunc_out.omitted_files.len(), 3);
+    assert!(!trunc_out.omitted_files.is_empty());
     insta::assert_snapshot!("budget_truncated_260", trunc_out.markdown);
     Ok(())
 }

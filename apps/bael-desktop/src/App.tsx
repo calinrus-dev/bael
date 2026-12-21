@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AgentsView } from "./features/agents/AgentsView";
 import { AnalyticsView } from "./features/analytics/AnalyticsView";
+import { AuditView } from "./features/audit/AuditView";
 import { ExporterView } from "./features/exporter/ExporterView";
+import { GraphView } from "./features/graph/GraphView";
 import { ProjectsView } from "./features/projects/ProjectsView";
 import { RoadmapView } from "./features/roadmap/RoadmapView";
 import {
@@ -27,9 +29,10 @@ function resolveInitialView(): NavViewId {
   const valid: NavViewId[] = [
     "projects",
     "exporter",
-    "analytics",
-    "agents",
     "graph",
+    "analytics",
+    "audit",
+    "agents",
     "git",
     "brain",
   ];
@@ -53,6 +56,7 @@ export function App() {
   const [projectError, setProjectError] = useState<string | null>(null);
   const [pendingPreset, setPendingPreset] = useState<string | null>(null);
   const [folderFilter, setFolderFilter] = useState<string | null>(null);
+  const [graphInspectFile, setGraphInspectFile] = useState<string | null>(null);
 
   const isBrowserPreview = !isTauriRuntime();
 
@@ -144,6 +148,11 @@ export function App() {
     }
   }
 
+  function handleInspectFileInGraph(filePath: string) {
+    setGraphInspectFile(filePath);
+    setActiveView("graph");
+  }
+
   const paletteActions = useMemo<PaletteAction[]>(() => {
     const navItems: PaletteAction[] = [
       {
@@ -157,8 +166,15 @@ export function App() {
         id: "nav-exporter",
         group: "Navigation",
         label: "Context Exporter",
-        detail: "Pack Markdown / Tree / Diff",
+        detail: "Pack Full / Skeleton / Tree / Diff",
         onSelect: () => setActiveView("exporter"),
+      },
+      {
+        id: "nav-graph",
+        group: "Navigation",
+        label: "Graph & AST",
+        detail: "Dependency graph, Blast Radius & AST symbol slices",
+        onSelect: () => setActiveView("graph"),
       },
       {
         id: "nav-analytics",
@@ -168,10 +184,17 @@ export function App() {
         onSelect: () => setActiveView("analytics"),
       },
       {
+        id: "nav-audit",
+        group: "Navigation",
+        label: "Quality Audit",
+        detail: "Rules, cycles, layer boundaries & markers",
+        onSelect: () => setActiveView("audit"),
+      },
+      {
         id: "nav-agents",
         group: "Navigation",
         label: "Agents & MCP",
-        detail: "Antigravity, Codex, Claude Code",
+        detail: "Antigravity, Codex, Claude Code (9 tools)",
         onSelect: () => setActiveView("agents"),
       },
     ];
@@ -235,6 +258,7 @@ export function App() {
           if (activeProjectPath) void refreshSnapshot(activeProjectPath, lineThreshold);
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
+        mcpToolCount={agentInfo?.tools.length ?? 9}
         isBrowserPreview={isBrowserPreview}
       >
         {activeView === "projects" ? (
@@ -253,6 +277,12 @@ export function App() {
             initialFolderFilter={folderFilter}
             onClearInitialPreset={() => setPendingPreset(null)}
           />
+        ) : activeView === "graph" ? (
+          <GraphView
+            snapshot={snapshot}
+            initialFile={graphInspectFile}
+            onClearInitialFile={() => setGraphInspectFile(null)}
+          />
         ) : activeView === "analytics" ? (
           <AnalyticsView
             snapshot={snapshot}
@@ -263,6 +293,8 @@ export function App() {
               setActiveView("exporter");
             }}
           />
+        ) : activeView === "audit" ? (
+          <AuditView snapshot={snapshot} onInspectFile={handleInspectFileInGraph} />
         ) : activeView === "agents" ? (
           <AgentsView agentInfo={agentInfo} />
         ) : (

@@ -4,21 +4,29 @@ expression: out.markdown
 ---
 # sample_polyglot — Repository Tree
 
-> Mode: `tree` | Files: 9 | Lines: 66 | Estimated tokens: ~650
+> Mode: `tree` | Files: 14 | Lines: 122 | Estimated tokens: ~1204
 
 ```text
-. (9 files, 66 L, ~650 tok)
-├── shaders/ (2 files, 18 L)
-│   ├── pbr.slang [shader · 10 L]
+. (14 files, 122 L, ~1204 tok)
+├── packages/ (1 file, 6 L)
+│   └── core/ (1 file, 6 L)
+│       └── physics.mojo [code · 6 L]
+├── runtime/ (1 file, 4 L)
+│   └── host.mojo [code · 4 L]
+├── shaders/ (3 files, 25 L)
+│   ├── common.slang [shader · 9 L]
+│   ├── pbr.slang [shader · 8 L]
 │   └── post.glsl [shader · 8 L]
-├── src/ (4 files, 32 L)
-│   ├── kernel.mojo [code · 7 L]
-│   ├── main.rs [code · 8 L]
+├── src/ (6 files, 68 L)
+│   ├── kernel.mojo [code · 15 L]
+│   ├── main.rs [code · 13 L]
 │   ├── math.c [code · 11 L]
-│   └── math.h [code · 6 L]
-├── tests/ (2 files, 7 L)
+│   ├── math.h [code · 6 L]
+│   ├── sim.rs [code · 11 L]
+│   └── vec.mojo [code · 12 L]
+├── tests/ (2 files, 10 L)
 │   ├── math_test.rs [test · 4 L]
-│   └── test_kernel.py [test · 3 L]
+│   └── test_kernel.py [test · 6 L]
 └── web/ (1 file, 9 L)
     └── client.ts [code · 9 L]
 ```

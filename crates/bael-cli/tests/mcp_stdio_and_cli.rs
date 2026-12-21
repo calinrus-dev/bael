@@ -76,7 +76,7 @@ fn spawned_bael_mcp_binary_handles_full_jsonrpc_session() -> Result<(), Box<dyn 
     let tools = list_resp["result"]["tools"]
         .as_array()
         .ok_or("expected tools array")?;
-    assert_eq!(tools.len(), 4);
+    assert_eq!(tools.len(), 9);
 
     // 4. bael_overview
     let overview_resp = send_and_read(
@@ -153,9 +153,118 @@ fn spawned_bael_mcp_binary_handles_full_jsonrpc_session() -> Result<(), Box<dyn 
     assert!(pack_txt.contains("## src/kernel.mojo"));
     assert!(pack_txt.contains("```mojo"));
 
+    // 8. bael_outline + bael_audit over stdio subprocess
+    let outline_resp = send_and_read(
+        &mut stdin,
+        &mut reader,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "tools/call",
+            "params": {
+                "name": "bael_outline",
+                "arguments": {"path": fixture, "file": "shaders/pbr.slang"}
+            }
+        }),
+    )?;
+    let outline_txt = outline_resp["result"]["content"][0]["text"]
+        .as_str()
+        .ok_or("missing outline content")?;
+    assert!(outline_txt.contains("pbrMain"));
+
+    let audit_resp = send_and_read(
+        &mut stdin,
+        &mut reader,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "tools/call",
+            "params": {
+                "name": "bael_audit",
+                "arguments": {"path": fixture}
+            }
+        }),
+    )?;
+    let audit_txt = audit_resp["result"]["content"][0]["text"]
+        .as_str()
+        .ok_or("missing audit content")?;
+    assert!(audit_txt.contains("layer-violation"));
+
     drop(stdin);
     let status = child.wait()?;
     assert!(status.success());
+    Ok(())
+}
+
+#[test]
+fn cli_phase2_analysis_subcommands_work_end_to_end() -> Result<(), Box<dyn std::error::Error>> {
+    let fixture = fixture_root();
+
+    let outline = Command::new(bael_bin())
+        .arg("outline")
+        .arg(&fixture)
+        .args(["src/kernel.mojo", "--json"])
+        .output()?;
+    assert!(outline.status.success());
+    let outline_json: Value = serde_json::from_slice(&outline.stdout)?;
+    assert!(
+        outline_json["symbols"]
+            .as_array()
+            .is_some_and(|s| s.iter().any(|x| x["name"] == "KernelState"))
+    );
+
+    let slice = Command::new(bael_bin())
+        .arg("slice")
+        .arg(&fixture)
+        .args(["src/sim.rs", "Integrator::advance"])
+        .output()?;
+    assert!(slice.status.success());
+    let slice_txt = String::from_utf8(slice.stdout)?;
+    assert!(slice_txt.contains("pub fn advance"));
+
+    let graph = Command::new(bael_bin())
+        .arg("graph")
+        .arg(&fixture)
+        .arg("--json")
+        .output()?;
+    assert!(graph.status.success());
+    let graph_json: Value = serde_json::from_slice(&graph.stdout)?;
+    assert!(graph_json["edges"].as_array().is_some_and(|e| e.len() >= 4));
+
+    let impact = Command::new(bael_bin())
+        .arg("impact")
+        .arg(&fixture)
+        .args(["shaders/common.slang", "--json"])
+        .output()?;
+    assert!(impact.status.success());
+    let impact_json: Value = serde_json::from_slice(&impact.stdout)?;
+    assert_eq!(
+        impact_json["direct_dependents"],
+        json!(["shaders/pbr.slang"])
+    );
+
+    let audit = Command::new(bael_bin())
+        .arg("audit")
+        .arg(&fixture)
+        .arg("--json")
+        .output()?;
+    assert!(audit.status.success());
+    let audit_json: Value = serde_json::from_slice(&audit.stdout)?;
+    assert!(
+        audit_json["findings"]
+            .as_array()
+            .is_some_and(|f| f.iter().any(|x| x["rule"] == "layer-violation"))
+    );
+
+    let skel = Command::new(bael_bin())
+        .arg("pack")
+        .arg(&fixture)
+        .args(["--paths", "src/kernel.mojo", "--mode", "skeleton"])
+        .output()?;
+    assert!(skel.status.success());
+    let skel_txt = String::from_utf8(skel.stdout)?;
+    assert!(skel_txt.contains("Mode: `skeleton`"));
+    assert!(skel_txt.contains("..."));
     Ok(())
 }
 

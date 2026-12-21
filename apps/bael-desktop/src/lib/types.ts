@@ -1,4 +1,4 @@
-// Exact 1:1 TypeScript mirror of `crates/bael-model/src/types.rs` and Tauri IPC DTOs.
+// Exact 1:1 TypeScript mirror of `crates/bael-model/src/{types,analysis}.rs` and Tauri IPC DTOs.
 
 export type Language =
   | "mojo"
@@ -29,7 +29,7 @@ export type FileRole =
   | "config"
   | "asset";
 
-export type ExportMode = "full" | "tree" | "diff";
+export type ExportMode = "full" | "skeleton" | "tree" | "diff";
 
 export type OmitReason = "budget_exceeded" | "binary_or_unreadable";
 
@@ -209,11 +209,132 @@ export interface AgentIntegrationInfo {
   tools: ToolDefinition[];
 }
 
+// ============================================================================
+// Phase 2: AST Outline, Symbol Slice, Dependency Graph, Blast Radius, Audit
+// ============================================================================
+
+export type SymbolKind =
+  | "function"
+  | "method"
+  | "struct"
+  | "class"
+  | "enum"
+  | "union"
+  | "trait"
+  | "interface"
+  | "type_alias"
+  | "constant"
+  | "module"
+  | "namespace"
+  | "shader_entry"
+  | "c_buffer"
+  | "parameter_block"
+  | "macro"
+  | "heading";
+
+export type Visibility = "public" | "crate" | "private";
+
+export interface LineRange {
+  start: number;
+  end: number;
+}
+
+export interface SymbolItem {
+  name: string;
+  qualified_name: string;
+  kind: SymbolKind;
+  signature: string;
+  range: LineRange;
+  visibility: Visibility;
+}
+
+export interface FileOutline {
+  path: string;
+  language: Language;
+  total_lines: number;
+  symbols: SymbolItem[];
+}
+
+export interface SymbolSlice {
+  path: string;
+  language: Language;
+  symbol: SymbolItem;
+  code: string;
+}
+
+export interface GraphEdge {
+  from: string;
+  to: string;
+  line: number;
+  specifier: string;
+}
+
+export interface GraphNode {
+  path: string;
+  language: Language;
+  role: FileRole;
+  in_degree: number;
+  out_degree: number;
+}
+
+export interface DependencyGraph {
+  root: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  cycles: string[][];
+  orphans: string[];
+}
+
+export interface ImpactNode {
+  path: string;
+  depth: number;
+  role: FileRole;
+  is_test: boolean;
+}
+
+export interface ImpactReport {
+  target: string;
+  max_depth: number | null;
+  direct_dependents: string[];
+  transitive_dependents: string[];
+  affected_tests: string[];
+  nodes: ImpactNode[];
+  total_affected: number;
+}
+
+export type AuditSeverity = "error" | "warning" | "info";
+
+export interface AuditFinding {
+  severity: AuditSeverity;
+  rule: string;
+  path: string | null;
+  line: number | null;
+  symbol: string | null;
+  message: string;
+}
+
+export interface AuditSummary {
+  total: number;
+  errors: number;
+  warnings: number;
+  info: number;
+  files_scanned: number;
+  cycles_found: number;
+}
+
+export interface AuditReport {
+  root: string;
+  rules_source: string;
+  summary: AuditSummary;
+  findings: AuditFinding[];
+}
+
 export type NavViewId =
   | "projects"
   | "exporter"
-  | "analytics"
-  | "agents"
   | "graph"
+  | "analytics"
+  | "audit"
+  | "agents"
   | "git"
   | "brain";

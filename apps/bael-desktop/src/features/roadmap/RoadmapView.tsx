@@ -1,8 +1,8 @@
-import { BookOpen, GitBranch, Network } from "lucide-react";
+import { BookOpen, GitBranch } from "lucide-react";
 import { Badge } from "../../ui/atoms/Badge";
 import { BentoCard } from "../../ui/molecules/BentoCard";
 
-export type RoadmapKind = "graph" | "git" | "brain";
+export type RoadmapKind = "git" | "brain";
 
 export interface RoadmapViewProps {
   kind: RoadmapKind;
@@ -11,7 +11,7 @@ export interface RoadmapViewProps {
 const ROADMAP_SPECS: Record<
   RoadmapKind,
   {
-    phase: "Phase 2" | "Phase 3";
+    phase: "Phase 3";
     title: string;
     subtitle: string;
     crates: string[];
@@ -20,22 +20,6 @@ const ROADMAP_SPECS: Record<
     summary: string;
   }
 > = {
-  graph: {
-    phase: "Phase 2",
-    title: "Graph & AST Intelligence",
-    subtitle: "Tree-sitter multi-language outlines, symbol slicing, dependency DAG & Blast Radius",
-    crates: ["bael-ast", "bael-graph", "bael-audit"],
-    cliCommands: [
-      "bael outline <file>",
-      "bael slice <file::symbol>",
-      "bael graph --cycles --orphans",
-      "bael impact <path|symbol>",
-      "bael audit --rules .bael/rules.toml",
-    ],
-    mcpTools: ["bael_outline", "bael_slice", "bael_graph", "bael_impact", "bael_audit"],
-    summary:
-      "Scheduled for Phase 2. This view will render real Tree-sitter symbol outlines (Rust, C/C++, Mojo, Slang/GLSL/WGSL, Python, TypeScript), interactive dependency graphs, cycle alerts, and Blast Radius highlighting powered exclusively by Rust crates.",
-  },
   git: {
     phase: "Phase 3",
     title: "Git & GitHub CI Watch",
@@ -70,7 +54,7 @@ const ROADMAP_SPECS: Record<
 
 export function RoadmapView({ kind }: RoadmapViewProps) {
   const spec = ROADMAP_SPECS[kind];
-  const Icon = kind === "graph" ? Network : kind === "git" ? GitBranch : BookOpen;
+  const Icon = kind === "git" ? GitBranch : BookOpen;
 
   return (
     <div className="flex flex-col h-full min-h-0 gap-3 max-w-4xl">
@@ -78,7 +62,7 @@ export function RoadmapView({ kind }: RoadmapViewProps) {
         title={spec.title}
         subtitle={spec.subtitle}
         icon={<Icon size={15} />}
-        actions={<Badge tone={spec.phase === "Phase 2" ? "cyan" : "amber"}>{spec.phase}</Badge>}
+        actions={<Badge tone="amber">{spec.phase}</Badge>}
       >
         <div className="flex flex-col gap-4">
           <p className="m-0 text-[13px] text-[var(--text-secondary)] leading-relaxed">

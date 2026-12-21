@@ -12,11 +12,13 @@ repository.workspace = true
 workspace = true
 
 [features]
-default = ["clipboard"]
+default = ["clipboard", "ast-skeleton"]
 clipboard = ["dep:arboard"]
+ast-skeleton = ["dep:bael-ast"]
 
 [dependencies]
 arboard = { workspace = true, optional = true }
+bael-ast = { workspace = true, optional = true }
 bael-model.workspace = true
 bael-scan.workspace = true
 globset.workspace = true

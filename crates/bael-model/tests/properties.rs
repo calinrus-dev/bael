@@ -1,4 +1,4 @@
-use bael_model::{LineRange, PresetName, RepoPath, TokenBudget};
+use bael_model::{AuditRule, ExportMode, LineRange, PresetName, RepoPath, SymbolId, TokenBudget};
 use proptest::prelude::*;
 
 fn valid_segment() -> impl Strategy<Value = String> {
@@ -91,6 +91,26 @@ proptest! {
         let parsed = PresetName::parse(&name);
         prop_assert!(parsed.is_ok());
     }
+
+    #[test]
+    fn symbol_id_accepts_qualified_names(
+        a in "[A-Za-z_][A-Za-z0-9_]{0,20}",
+        b in "[A-Za-z_][A-Za-z0-9_]{0,20}",
+        sep in prop_oneof![Just("::"), Just(".")],
+    ) {
+        let raw = format!("{a}{sep}{b}");
+        let parsed = SymbolId::parse(&raw);
+        prop_assert!(parsed.is_ok());
+        if let Ok(sym) = parsed {
+            prop_assert_eq!(sym.as_str(), raw.as_str());
+        }
+    }
+
+    #[test]
+    fn audit_rule_accepts_lowercase_kebab_and_snake(rule in "[a-z0-9_-]{1,64}") {
+        let parsed = AuditRule::parse(&rule);
+        prop_assert!(parsed.is_ok());
+    }
 }
 
 #[test]
@@ -102,6 +122,13 @@ fn boundary_deserialization_rejects_invalid_domain_values() -> Result<(), Box<dy
     assert!(serde_json::from_str::<LineRange>(r#"{"start":10,"end":5}"#).is_err());
     assert!(serde_json::from_str::<LineRange>(r#"{"start":0,"end":5}"#).is_err());
     assert!(serde_json::from_str::<PresetName>(r#""bad preset/name""#).is_err());
+    assert!(serde_json::from_str::<SymbolId>(r#""   ""#).is_err());
+    assert!(serde_json::from_str::<AuditRule>(r#""UPPER_BAD""#).is_err());
+    assert!(serde_json::from_str::<AuditRule>(r#""has space""#).is_err());
+
+    let mode: ExportMode = "skeleton".parse()?;
+    assert_eq!(mode, ExportMode::Skeleton);
+    assert_eq!(mode.as_str(), "skeleton");
 
     let budget: TokenBudget = "32k".parse()?;
     assert_eq!(budget.get(), 32_000);

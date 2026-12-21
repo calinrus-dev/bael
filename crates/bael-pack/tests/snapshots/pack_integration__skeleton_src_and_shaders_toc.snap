@@ -1,0 +1,126 @@
+---
+source: crates/bael-pack/tests/pack_integration.rs
+expression: skel_out.markdown
+---
+# sample_polyglot — Context Pack
+
+> Mode: `skeleton` | Files: 9 | Lines: 62 | Estimated tokens: ~502
+
+## Table of Contents
+
+- `shaders/common.slang` (shader, 6 L, ~44 tok)
+- `shaders/pbr.slang` (shader, 4 L, ~44 tok)
+- `shaders/post.glsl` (shader, 6 L, ~47 tok)
+- `src/kernel.mojo` (code, 11 L, ~89 tok)
+- `src/main.rs` (code, 7 L, ~57 tok)
+- `src/math.c` (code, 3 L, ~35 tok)
+- `src/math.h` (code, 6 L, ~43 tok)
+- `src/sim.rs` (code, 7 L, ~55 tok)
+- `src/vec.mojo` (code, 12 L, ~88 tok)
+
+## shaders/common.slang
+
+```slang
+struct SurfaceInput {
+    float3 normal;
+    float roughness;
+};
+
+float3 safeNormalize(float3 v) { /* ... */ }
+```
+
+## shaders/pbr.slang
+
+```slang
+#include "common.slang"
+
+[shader("fragment")]
+float4 pbrMain(SurfaceInput input) : SV_Target { /* ... */ }
+```
+
+## shaders/post.glsl
+
+```glsl
+#version 460 core
+
+layout(location = 0) in vec2 v_uv;
+layout(location = 0) out vec4 o_color;
+
+void main() { /* ... */ }
+```
+
+## src/kernel.mojo
+
+```mojo
+"""Kernel integration step importing sibling Vec3 module."""
+from .vec import Vec3
+
+struct KernelState:
+    var damping: Float32
+
+    fn apply_damping(self, v: Vec3) -> Vec3:
+        ...
+
+fn dot_product(a: Vec3, b: Vec3) -> Float32:
+    ...
+```
+
+## src/main.rs
+
+```rust
+mod sim;
+
+use crate::sim::Integrator;
+
+pub fn integrate_step(pos: f32, vel: f32, dt: f32) -> f32 { /* ... */ }
+
+fn main() { /* ... */ }
+```
+
+## src/math.c
+
+```c
+#include "math.h"
+
+float clamp_f32(float v, float lo, float hi) { /* ... */ }
+```
+
+## src/math.h
+
+```c
+#ifndef SAMPLE_MATH_H
+#define SAMPLE_MATH_H
+
+float clamp_f32(float v, float lo, float hi);
+
+#endif
+```
+
+## src/sim.rs
+
+```rust
+pub struct Integrator {
+    pub drag: f32,
+}
+
+impl Integrator {
+    pub fn advance(&self, pos: f32, vel: f32, dt: f32) -> f32 { /* ... */ }
+}
+```
+
+## src/vec.mojo
+
+```mojo
+"""3D vector math helpers in Mojo 1.3."""
+
+comptime EPSILON: Float32 = 1e-6
+
+@fieldwise_init
+struct Vec3(Copyable, Movable):
+    var x: Float32
+    var y: Float32
+    var z: Float32
+
+    fn length_sq(self) -> Float32:
+        ...
+```

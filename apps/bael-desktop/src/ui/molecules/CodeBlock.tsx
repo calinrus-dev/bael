@@ -9,6 +9,7 @@ export interface CodeBlockProps {
   language?: string;
   maxHeightClass?: string;
   highlightMarkdownHeaders?: boolean;
+  showLineNumbers?: boolean;
 }
 
 function renderHighlightedLine(line: string, highlightMd: boolean): { className: string } {
@@ -37,6 +38,7 @@ export function CodeBlock({
   language,
   maxHeightClass = "h-full",
   highlightMarkdownHeaders = false,
+  showLineNumbers = true,
 }: CodeBlockProps) {
   const lines = useMemo(() => {
     const split = content.split("\n");
@@ -85,12 +87,14 @@ export function CodeBlock({
             const { className } = renderHighlightedLine(line, highlightMarkdownHeaders);
             return (
               <div key={idx} className="flex gap-3">
-                <span
-                  aria-hidden="true"
-                  className="select-none w-9 shrink-0 text-right text-[var(--text-muted)]"
-                >
-                  {idx + 1}
-                </span>
+                {showLineNumbers ? (
+                  <span
+                    aria-hidden="true"
+                    className="select-none w-9 shrink-0 text-right text-[var(--text-muted)]"
+                  >
+                    {idx + 1}
+                  </span>
+                ) : null}
                 <span className={`min-w-0 ${className}`}>{line || " "}</span>
               </div>
             );

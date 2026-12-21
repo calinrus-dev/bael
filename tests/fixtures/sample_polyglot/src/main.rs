@@ -1,5 +1,10 @@
+mod sim;
+
+use crate::sim::Integrator;
+
 pub fn integrate_step(pos: f32, vel: f32, dt: f32) -> f32 {
-    pos + vel * dt
+    let integrator = Integrator { drag: 0.01 };
+    integrator.advance(pos, vel, dt)
 }
 
 fn main() {

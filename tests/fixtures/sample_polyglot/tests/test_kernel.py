@@ -1,3 +1,6 @@
+from scripts.gen_assets import build_manifest
+
+
 def test_manifest_ordering() -> None:
-    items = sorted(["pbr.slang", "post.glsl"])
-    assert items == ["pbr.slang", "post.glsl"]
+    manifest = build_manifest(["pbr.slang", "post.glsl"])
+    assert list(manifest.keys()) == ["pbr.slang", "post.glsl"]

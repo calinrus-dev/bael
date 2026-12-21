@@ -2,14 +2,19 @@
 
 Bael exposes identical repository intelligence to **Antigravity**, **Codex**, and **Claude Code** via a native JSON-RPC 2.0 stdio MCP server (`bael mcp`) and deterministic CLI output (`--json` / `--md`).
 
-## Exposed MCP Tools
+## Exposed MCP Tools (9 Tools)
 
 | Tool | Purpose | Key Parameters |
 | --- | --- | --- |
 | `bael_overview` | Compact ~400-token repository digest | `path`, `top_hotspots?`, `line_threshold?` |
 | `bael_tree` | Filtered Unicode directory tree with line counts & roles | `path`, `depth?`, `roles?` |
 | `bael_stats` | Full language/role breakdown, directory tree, and hotspots | `path`, `top?`, `threshold?` |
-| `bael_pack` | Token-budgeted Markdown (`full`, `tree`, or `diff`) | `path`, `paths?`, `globs?`, `roles?`, `preset?`, `mode?`, `budget?`, `toc?`, `diff_base?` |
+| `bael_pack` | Token-budgeted Markdown (`full`, `skeleton`, `tree`, or `diff`) | `path`, `paths?`, `globs?`, `roles?`, `preset?`, `mode?`, `budget?`, `toc?`, `diff_base?` |
+| `bael_outline` | Structural AST/scanner symbol outline with 1-based line ranges | `path`, `file` |
+| `bael_slice` | Exact 1-based line-numbered source snippet for a symbol | `path`, `file`, `symbol` |
+| `bael_graph` | Intra-repo dependency DAG, Tarjan cycles, and orphan modules | `path`, `cycles_only?`, `orphans_only?`, `limit?` |
+| `bael_impact` | Reverse-dependency blast radius and affected tests | `path`, `target`, `max_depth?` |
+| `bael_audit` | Engineering audit (file/fn size, cycles, layer rules, markers) | `path`, `rules_path?`, `limit?` |
 
 All tool input schemas are derived directly from Rust structs using `schemars`, preventing drift between documentation, schema, and runtime validation.
 

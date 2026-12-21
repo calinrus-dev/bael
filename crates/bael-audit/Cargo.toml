@@ -1,0 +1,23 @@
+[package]
+name = "bael-audit"
+description = "Engineering quality, function size, cycle, layer boundary, and marker audit engine for Bael"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bael-ast.workspace = true
+bael-graph.workspace = true
+bael-model.workspace = true
+bael-scan.workspace = true
+globset.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

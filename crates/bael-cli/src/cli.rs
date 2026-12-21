@@ -22,8 +22,18 @@ pub enum Command {
     Tree(TreeCmd),
     /// Show detailed language, role, directory, and hotspot statistics
     Stats(StatsCmd),
-    /// Export repository files, tree, or git diff as deterministic Markdown
+    /// Export repository files, AST skeleton, tree, or git diff as deterministic Markdown
     Pack(PackCmd),
+    /// Extract a structural symbol outline for a source file
+    Outline(OutlineCmd),
+    /// Slice exact line-numbered source code for a named symbol
+    Slice(SliceCmd),
+    /// Inspect intra-repository dependency graph, cycles, and orphans
+    Graph(GraphCmd),
+    /// Compute reverse-dependency blast radius for a target file
+    Impact(ImpactCmd),
+    /// Run engineering quality audit (file length, function size, cycles, layers, markers)
+    Audit(AuditCmd),
     /// Manage tracked local repositories
     Projects(ProjectsCmd),
     /// Start the native JSON-RPC 2.0 stdio MCP server
@@ -103,7 +113,7 @@ pub struct PackCmd {
     /// Named preset from .bael/config.toml
     #[arg(long)]
     pub preset: Option<PresetName>,
-    /// Export mode: full, tree, or diff
+    /// Export mode: full, skeleton, tree, or diff
     #[arg(long, default_value = "full")]
     pub mode: ExportMode,
     /// Base git ref for diff mode (defaults to working-tree diff)
@@ -122,6 +132,79 @@ pub struct PackCmd {
     #[arg(short = 'o', long = "output")]
     pub output: Option<PathBuf>,
     /// Output structured JSON instead of raw Markdown
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct OutlineCmd {
+    /// Repository root directory
+    pub path: PathBuf,
+    /// Repository-relative file path to outline
+    pub file: String,
+    /// Output structured JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct SliceCmd {
+    /// Repository root directory
+    pub path: PathBuf,
+    /// Repository-relative file path containing the symbol
+    pub file: String,
+    /// Exact or qualified symbol name (e.g. `PhysicsWorld.empty`, `Engine::step`)
+    pub symbol: String,
+    /// Output structured JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct GraphCmd {
+    /// Repository root directory (defaults to current directory)
+    #[arg(default_value = ".")]
+    pub path: PathBuf,
+    /// Show only dependency cycles
+    #[arg(long)]
+    pub cycles_only: bool,
+    /// Show only orphan modules
+    #[arg(long)]
+    pub orphans_only: bool,
+    /// Maximum number of edges/orphans/cycles to print
+    #[arg(long, default_value_t = 100)]
+    pub limit: usize,
+    /// Output structured JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct ImpactCmd {
+    /// Repository root directory
+    pub path: PathBuf,
+    /// Repository-relative target file path
+    pub target: String,
+    /// Maximum reverse-dependency hop depth
+    #[arg(long)]
+    pub max_depth: Option<usize>,
+    /// Output structured JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct AuditCmd {
+    /// Repository root directory (defaults to current directory)
+    #[arg(default_value = ".")]
+    pub path: PathBuf,
+    /// Optional path to a custom rules TOML file (defaults to .bael/rules.toml)
+    #[arg(long)]
+    pub rules: Option<PathBuf>,
+    /// Maximum number of findings to display
+    #[arg(long, default_value_t = 100)]
+    pub limit: usize,
+    /// Output structured JSON
     #[arg(long)]
     pub json: bool,
 }

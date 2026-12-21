@@ -4,14 +4,15 @@ expression: shader_out.markdown
 ---
 # sample_polyglot — Context Pack
 
-> Mode: `full` | Files: 2 | Lines: 18 | Estimated tokens: ~179
+> Mode: `full` | Files: 3 | Lines: 25 | Estimated tokens: ~263
 
 ## Table of Contents
 
-- `shaders/pbr.slang` (shader, 10 L, ~116 tok)
+- `shaders/common.slang` (shader, 9 L, ~89 tok)
+- `shaders/pbr.slang` (shader, 8 L, ~111 tok)
 - `shaders/post.glsl` (shader, 8 L, ~63 tok)
 
-## shaders/pbr.slang
+## shaders/common.slang
 
 ```slang
 struct SurfaceInput {
@@ -19,9 +20,21 @@ struct SurfaceInput {
     float roughness;
 };
 
+float3 safeNormalize(float3 v) {
+    float lenSq = dot(v, v);
+    return lenSq > 1e-6 ? v * rsqrt(lenSq) : float3(0.0, 1.0, 0.0);
+}
+```
+
+## shaders/pbr.slang
+
+```slang
+#include "common.slang"
+
 [shader("fragment")]
 float4 pbrMain(SurfaceInput input) : SV_Target {
-    float ndotl = max(dot(normalize(input.normal), float3(0.0, 1.0, 0.0)), 0.0);
+    float3 n = safeNormalize(input.normal);
+    float ndotl = max(dot(n, float3(0.0, 1.0, 0.0)), 0.0);
     return float4(ndotl, ndotl, ndotl, 1.0);
 }
 ```

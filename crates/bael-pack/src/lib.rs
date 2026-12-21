@@ -1,7 +1,8 @@
-//! Deterministic Markdown, tree, and Git diff context exporter for Bael.
+//! Deterministic Markdown, AST skeleton, tree, and Git diff context exporter
+//! for Bael.
 //!
 //! Depends strictly on `bael-model` and `bael-scan` (plus optional `arboard`
-//! behind the `clipboard` feature).
+//! behind `clipboard` and optional `bael-ast` behind `ast-skeleton`).
 
 #[cfg(feature = "clipboard")]
 mod clipboard;

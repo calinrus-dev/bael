@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
   RefreshCw,
   Search,
+  ShieldCheck,
 } from "lucide-react";
 import { formatCompact, formatNumber } from "../../lib/format";
 import type { NavViewId, ProjectCardData, WorkspaceSnapshot } from "../../lib/types";
@@ -32,6 +33,7 @@ export interface AppShellProps {
   loading: boolean;
   onRefresh: () => void;
   onOpenCommandPalette: () => void;
+  mcpToolCount: number;
   isBrowserPreview: boolean;
   children: ReactNode;
 }
@@ -40,18 +42,19 @@ interface NavItem {
   id: NavViewId;
   label: string;
   icon: ReactNode;
-  phase?: "P2" | "P3";
+  phase?: "P3";
 }
 
 const PRIMARY_NAV: NavItem[] = [
   { id: "projects", label: "Projects Hub", icon: <FolderKanban size={16} strokeWidth={1.75} /> },
   { id: "exporter", label: "Context Exporter", icon: <FileCode size={16} strokeWidth={1.75} /> },
+  { id: "graph", label: "Graph & AST", icon: <Network size={16} strokeWidth={1.75} /> },
   { id: "analytics", label: "Analytics & X-Ray", icon: <BarChart3 size={16} strokeWidth={1.75} /> },
+  { id: "audit", label: "Quality Audit", icon: <ShieldCheck size={16} strokeWidth={1.75} /> },
   { id: "agents", label: "Agents & MCP", icon: <Bot size={16} strokeWidth={1.75} /> },
 ];
 
 const ROADMAP_NAV: NavItem[] = [
-  { id: "graph", label: "Graph & AST", icon: <Network size={16} strokeWidth={1.75} />, phase: "P2" },
   { id: "git", label: "Git & GitHub", icon: <GitBranch size={16} strokeWidth={1.75} />, phase: "P3" },
   { id: "brain", label: "Docs & Brain", icon: <BookOpen size={16} strokeWidth={1.75} />, phase: "P3" },
 ];
@@ -68,6 +71,7 @@ export function AppShell({
   loading,
   onRefresh,
   onOpenCommandPalette,
+  mcpToolCount,
   isBrowserPreview,
   children,
 }: AppShellProps) {
@@ -301,7 +305,7 @@ export function AppShell({
         </div>
 
         <div className="flex items-center gap-3 shrink-0 font-mono-tabular">
-          <StatusDot tone="cyan" label="MCP stdio ready (4 tools)" />
+          <StatusDot tone="cyan" label={`MCP stdio ready (${mcpToolCount} tools)`} />
           {isBrowserPreview ? (
             <Badge tone="amber">Browser Preview · sample_polyglot</Badge>
           ) : null}
