@@ -10,6 +10,7 @@
 apps/bael-desktop/node_modules/
 apps/bael-desktop/dist/
 apps/bael-desktop/src-tauri/target/
+apps/bael-desktop/src-tauri/gen/schemas/
 
 # Snapshots pending review
 *.snap.new

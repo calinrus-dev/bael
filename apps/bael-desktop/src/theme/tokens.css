@@ -1,0 +1,229 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Bael — Win11 Fluent Obsidian Bento Design Tokens
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-canvas: #090c10;
+  --bg-panel: #0f131a;
+  --bg-card: #131822;
+  --bg-elevated: #161d29;
+  --bg-hover: #19202d;
+  --bg-active: #1f2939;
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-hover: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  /* Text (WCAG 2 AA >= 4.5:1 on #131822 / #0f131a) */
+  --text-primary: #eef2f8;
+  --text-secondary: #a4b1c7;
+  --text-muted: #8494ad;
+
+  /* Semantic Accents */
+  --accent-emerald: #10b981;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+  --accent-emerald-border: rgba(16, 185, 129, 0.34);
+
+  --accent-amber: #f59e0b;
+  --accent-amber-soft: rgba(245, 158, 11, 0.14);
+  --accent-amber-border: rgba(245, 158, 11, 0.34);
+
+  --accent-cyan: #38bdf8;
+  --accent-cyan-soft: rgba(56, 189, 248, 0.14);
+  --accent-cyan-border: rgba(56, 189, 248, 0.34);
+
+  --accent-coral: #f43f5e;
+  --accent-coral-soft: rgba(244, 63, 94, 0.14);
+  --accent-coral-border: rgba(244, 63, 94, 0.34);
+
+  --accent-violet: #a78bfa;
+  --accent-slate: #64748b;
+
+  /* Typography */
+  --font-sans: "Segoe UI Variable", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing & Radius (4px grid) */
+  --bento-gap: 12px;
+  --radius-card: 10px;
+  --radius-control: 6px;
+  --radius-pill: 9999px;
+
+  /* Scrollbar Tokens (>= 3:1 contrast against track) */
+  --scrollbar-thumb: #4b586e;
+  --scrollbar-track: #0d1118;
+
+  /* Checkbox Mask Icons */
+  --icon-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>");
+  --icon-dash: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'><line x1='5' y1='12' x2='19' y2='12'/></svg>");
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus indicators */
+:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Scrollbar styling (standard + WebKit fallback) */
+.bael-scroll {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  .bael-scroll {
+    scrollbar-width: auto;
+  }
+
+  .bael-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .bael-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .bael-scroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+/* Native tri-state checkbox styling */
+.bael-checkbox {
+  --checkbox-size: 16px;
+  --checkbox-icon-size: 11px;
+
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  inline-size: var(--checkbox-size);
+  block-size: var(--checkbox-size);
+  margin: 0;
+  border-radius: 4px;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--bg-panel);
+  color: #062117;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.bael-checkbox:hover:not(:disabled) {
+  border-color: var(--accent-emerald);
+}
+
+.bael-checkbox::before {
+  content: "";
+  inline-size: var(--checkbox-icon-size);
+  block-size: var(--checkbox-icon-size);
+  background-color: currentColor;
+  mask: var(--checkbox-icon) no-repeat center / contain;
+  -webkit-mask: var(--checkbox-icon) no-repeat center / contain;
+  scale: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bael-checkbox::before {
+    transition: scale 110ms ease;
+  }
+}
+
+.bael-checkbox:checked {
+  --checkbox-icon: var(--icon-check);
+  background-color: var(--accent-emerald);
+  border-color: var(--accent-emerald);
+}
+
+.bael-checkbox:indeterminate {
+  --checkbox-icon: var(--icon-dash);
+  background-color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  color: #061b26;
+}
+
+.bael-checkbox:is(:checked, :indeterminate)::before {
+  scale: 1;
+}
+
+.bael-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Native <dialog> Command Palette (Modern Web Guidance modal scroll containment) */
+dialog.bael-dialog {
+  padding: 0;
+  border: 1px solid var(--border-hover);
+  border-radius: 12px;
+  background-color: var(--bg-panel);
+  color: var(--text-primary);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(520px, calc(100vh - 80px));
+  margin: 88px auto auto;
+  overflow: hidden;
+}
+
+dialog.bael-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.bael-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.bael-dialog::backdrop {
+  background: rgba(4, 7, 11, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* High Contrast / Forced Colors Mode support (Windows) */
+@media (forced-colors: active) {
+  :root {
+    --border-subtle: CanvasText;
+    --border-hover: Highlight;
+  }
+  .bael-checkbox::before {
+    background-color: CanvasText;
+  }
+}

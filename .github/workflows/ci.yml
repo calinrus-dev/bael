@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust-and-desktop:
+    name: ${{ matrix.os }} (Rust + Tauri v2 + UI)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo registry & build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting (workspace & desktop)
+        run: |
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path apps/bael-desktop/src-tauri/Cargo.toml -- --check
+
+      - name: Clippy workspace
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Crate isolation tests
+        run: |
+          cargo test -p bael-model
+          cargo test -p bael-scan
+          cargo test -p bael-pack
+          cargo test -p bael-pack --no-default-features
+          cargo test -p bael-mcp
+          cargo test -p bael-cli
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/bael-desktop/pnpm-lock.yaml
+
+      - name: Frontend typecheck & production build
+        working-directory: apps/bael-desktop
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tsc --noEmit
+          pnpm build
+
+      - name: Install Linux Tauri system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxdo-dev
+
+      - name: Check & clippy Tauri v2 desktop backend
+        run: |
+          cargo clippy --manifest-path apps/bael-desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+          cargo check --manifest-path apps/bael-desktop/src-tauri/Cargo.toml

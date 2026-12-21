@@ -1,0 +1,61 @@
+import type { FileRole, Language } from "./types";
+
+export function formatNumber(n: number): string {
+  return n.toLocaleString("en-US");
+}
+
+export function formatCompact(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 10_000) return `${(n / 1_000).toFixed(1)}k`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(2)}k`;
+  return String(n);
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(1)} MiB`;
+  if (bytes >= 1_024) return `${(bytes / 1_024).toFixed(1)} KiB`;
+  return `${bytes} B`;
+}
+
+export const ROLE_META: Record<
+  FileRole,
+  { label: string; color: string; badgeTone: "emerald" | "cyan" | "amber" | "coral" | "neutral" | "violet" }
+> = {
+  code: { label: "Code", color: "#10b981", badgeTone: "emerald" },
+  shader: { label: "Shader", color: "#38bdf8", badgeTone: "cyan" },
+  test: { label: "Test", color: "#a78bfa", badgeTone: "violet" },
+  doc: { label: "Doc", color: "#f59e0b", badgeTone: "amber" },
+  script: { label: "Script", color: "#fb7185", badgeTone: "coral" },
+  config: { label: "Config", color: "#94a3b8", badgeTone: "neutral" },
+  asset: { label: "Asset", color: "#64748b", badgeTone: "neutral" },
+};
+
+export const LANGUAGE_META: Record<Language, { label: string; color: string; short: string }> = {
+  mojo: { label: "Mojo", color: "#f97316", short: "MOJO" },
+  rust: { label: "Rust", color: "#fb923c", short: "RS" },
+  c: { label: "C", color: "#38bdf8", short: "C" },
+  cpp: { label: "C++", color: "#60a5fa", short: "C++" },
+  slang: { label: "Slang", color: "#22d3ee", short: "SLANG" },
+  glsl: { label: "GLSL", color: "#06b6d4", short: "GLSL" },
+  hlsl: { label: "HLSL", color: "#0ea5e9", short: "HLSL" },
+  wgsl: { label: "WGSL", color: "#14b8a6", short: "WGSL" },
+  python: { label: "Python", color: "#facc15", short: "PY" },
+  typescript: { label: "TypeScript", color: "#3b82f6", short: "TS" },
+  javascript: { label: "JavaScript", color: "#eab308", short: "JS" },
+  markdown: { label: "Markdown", color: "#a78bfa", short: "MD" },
+  toml: { label: "TOML", color: "#10b981", short: "TOML" },
+  json: { label: "JSON", color: "#34d399", short: "JSON" },
+  yaml: { label: "YAML", color: "#c084fc", short: "YAML" },
+  shell: { label: "Shell", color: "#4ade80", short: "SH" },
+  cmake: { label: "CMake", color: "#f43f5e", short: "CMAKE" },
+  other: { label: "Other", color: "#64748b", short: "TXT" },
+};
+
+export const FILTERABLE_ROLES: FileRole[] = [
+  "code",
+  "shader",
+  "test",
+  "doc",
+  "script",
+  "config",
+];

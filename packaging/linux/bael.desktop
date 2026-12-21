@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Bael
+GenericName=Engineering Workbench & Context Engine
+Comment=Multi-project repository scanner, deterministic Markdown context exporter, and AI agent workbench
+Exec=bael-desktop
+Icon=bael
+Terminal=false
+Categories=Development;IDE;Utility;
+Keywords=git;markdown;llm;context;mcp;code;analytics;
+StartupNotify=true
+StartupWMClass=bael-desktop

@@ -1,0 +1,40 @@
+[package]
+name = "bael-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Thin Tauri v2 desktop shell for Bael Engineering Workbench"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "bael_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+bael-model = { path = "../../../crates/bael-model" }
+bael-scan = { path = "../../../crates/bael-scan" }
+bael-pack = { path = "../../../crates/bael-pack" }
+bael-mcp = { path = "../../../crates/bael-mcp" }
+
+directories = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+toml = "0.8"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+window-vibrancy = "0.6"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+dbg_macro = "deny"
+todo = "deny"
