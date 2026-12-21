@@ -26,12 +26,34 @@ pub enum BaelError {
     InvalidPresetName { raw: String },
 
     #[error(
+        "invalid symbol identifier `{raw}`: must be non-empty, <= 256 chars, with no NUL bytes"
+    )]
+    InvalidSymbolId { raw: String },
+
+    #[error(
+        "invalid audit rule `{raw}`: use 1..=64 lowercase ASCII alphanumeric, `-`, or `_` characters"
+    )]
+    InvalidAuditRule { raw: String },
+
+    #[error(
         "unknown file role `{raw}`: expected one of code, shader, test, doc, script, config, asset"
     )]
     InvalidFileRole { raw: String },
 
-    #[error("unknown export mode `{raw}`: expected one of full, tree, diff")]
+    #[error("unknown export mode `{raw}`: expected one of full, skeleton, tree, diff")]
     InvalidExportMode { raw: String },
+
+    #[error("symbol `{symbol}` not found in `{file}`")]
+    SymbolNotFound { file: String, symbol: String },
+
+    #[error("file `{path}` not found in repository")]
+    FileNotFound { path: String },
+
+    #[error("feature `{feature}` is disabled; cannot use {capability}")]
+    FeatureDisabled { feature: String, capability: String },
+
+    #[error("failed to parse `{path}`: {message}")]
+    Parse { path: String, message: String },
 
     #[error("invalid glob pattern `{pattern}`: {message}")]
     InvalidGlob { pattern: String, message: String },

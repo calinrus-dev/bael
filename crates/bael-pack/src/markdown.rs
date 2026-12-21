@@ -42,6 +42,7 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput> {
         ExportMode::Diff => pack_diff(&canonical_root, repo_name, &spec),
         ExportMode::Tree => pack_tree(&canonical_root, repo_name, &spec),
         ExportMode::Full => pack_full(&canonical_root, repo_name, &spec),
+        ExportMode::Skeleton => pack_skeleton(&canonical_root, repo_name, &spec),
     }
 }
 
@@ -167,22 +168,173 @@ fn pack_full(root: &Path, repo_name: &str, spec: &ResolvedSpec) -> Result<PackOu
         included_contents.push((entry, text.replace("\r\n", "\n")));
     }
 
+    let md = render_pack_markdown(
+        repo_name,
+        ExportMode::Full,
+        spec.include_toc,
+        &included_files,
+        &included_contents,
+        &omitted_files,
+        total_lines,
+        used_tokens,
+    );
+
+    let total_files = included_files.len();
+    Ok(PackOutput {
+        mode: ExportMode::Full,
+        markdown: md,
+        included_files,
+        omitted_files,
+        total_files,
+        total_lines,
+        total_tokens: used_tokens,
+        truncated,
+    })
+}
+
+#[cfg(feature = "ast-skeleton")]
+fn pack_skeleton(root: &Path, repo_name: &str, spec: &ResolvedSpec) -> Result<PackOutput> {
+    let scan = scan_repo(root)?;
+    let filtered = spec.filter_entries(&scan.entries);
+
+    let mut included_files = Vec::new();
+    let mut included_contents: Vec<(&FileEntry, String)> = Vec::new();
+    let mut omitted_files = Vec::new();
+    let mut used_tokens = 0usize;
+    let mut total_lines = 0usize;
+    let mut truncated = false;
+
+    for entry in filtered {
+        if entry.role == FileRole::Asset {
+            omitted_files.push(OmittedFile {
+                path: entry.path.clone(),
+                tokens: entry.tokens,
+                reason: OmitReason::BinaryOrUnreadable,
+            });
+            continue;
+        }
+
+        if truncated {
+            omitted_files.push(OmittedFile {
+                path: entry.path.clone(),
+                tokens: entry.tokens,
+                reason: OmitReason::BudgetExceeded,
+            });
+            continue;
+        }
+
+        let abs_path = root.join(entry.path.as_str());
+        let raw = fs::read(&abs_path).map_err(|source| BaelError::Io {
+            path: abs_path.clone(),
+            source,
+        })?;
+
+        if is_likely_binary(&raw) {
+            omitted_files.push(OmittedFile {
+                path: entry.path.clone(),
+                tokens: entry.tokens,
+                reason: OmitReason::BinaryOrUnreadable,
+            });
+            continue;
+        }
+
+        let Ok(text) = String::from_utf8(raw) else {
+            omitted_files.push(OmittedFile {
+                path: entry.path.clone(),
+                tokens: entry.tokens,
+                reason: OmitReason::BinaryOrUnreadable,
+            });
+            continue;
+        };
+
+        let normalized = text.replace("\r\n", "\n");
+        let skeleton = bael_ast::skeleton_file(&entry.path, entry.language, &normalized);
+        let skel_lines = bael_scan::count_lines(&skeleton);
+        let skel_tokens = bael_scan::estimate_tokens(&skeleton, entry.language);
+
+        if let Some(budget) = spec.budget
+            && used_tokens + skel_tokens > budget.get()
+        {
+            truncated = true;
+            omitted_files.push(OmittedFile {
+                path: entry.path.clone(),
+                tokens: skel_tokens,
+                reason: OmitReason::BudgetExceeded,
+            });
+            continue;
+        }
+
+        used_tokens += skel_tokens;
+        total_lines += skel_lines;
+        included_files.push(PackedFileInfo {
+            path: entry.path.clone(),
+            language: entry.language,
+            role: entry.role,
+            lines: skel_lines,
+            tokens: skel_tokens,
+        });
+        included_contents.push((entry, skeleton));
+    }
+
+    let md = render_pack_markdown(
+        repo_name,
+        ExportMode::Skeleton,
+        spec.include_toc,
+        &included_files,
+        &included_contents,
+        &omitted_files,
+        total_lines,
+        used_tokens,
+    );
+
+    let total_files = included_files.len();
+    Ok(PackOutput {
+        mode: ExportMode::Skeleton,
+        markdown: md,
+        included_files,
+        omitted_files,
+        total_files,
+        total_lines,
+        total_tokens: used_tokens,
+        truncated,
+    })
+}
+
+#[cfg(not(feature = "ast-skeleton"))]
+fn pack_skeleton(_root: &Path, _repo_name: &str, _spec: &ResolvedSpec) -> Result<PackOutput> {
+    Err(BaelError::FeatureDisabled {
+        feature: "ast-skeleton".to_owned(),
+        capability: "skeleton export mode".to_owned(),
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_pack_markdown(
+    repo_name: &str,
+    mode: ExportMode,
+    include_toc: bool,
+    included_files: &[PackedFileInfo],
+    included_contents: &[(&FileEntry, String)],
+    omitted_files: &[OmittedFile],
+    total_lines: usize,
+    used_tokens: usize,
+) -> String {
     let mut md = String::new();
     let _ = writeln!(md, "# {repo_name} — Context Pack");
     let _ = writeln!(md);
     let _ = writeln!(
         md,
-        "> Mode: `full` | Files: {} | Lines: {} | Estimated tokens: ~{}",
+        "> Mode: `{mode}` | Files: {} | Lines: {} | Estimated tokens: ~{}",
         included_files.len(),
         total_lines,
         used_tokens
     );
 
-    if spec.include_toc && !included_files.is_empty() {
+    if include_toc && !included_files.is_empty() {
         let _ = writeln!(md);
         let _ = writeln!(md, "## Table of Contents");
         let _ = writeln!(md);
-        for file in &included_files {
+        for file in included_files {
             let _ = writeln!(
                 md,
                 "- `{}` ({}, {} L, ~{} tok)",
@@ -191,7 +343,7 @@ fn pack_full(root: &Path, repo_name: &str, spec: &ResolvedSpec) -> Result<PackOu
         }
     }
 
-    for (entry, content) in &included_contents {
+    for (entry, content) in included_contents {
         let _ = writeln!(md);
         let _ = writeln!(md, "## {}", entry.path);
         let _ = writeln!(md);
@@ -208,7 +360,7 @@ fn pack_full(root: &Path, repo_name: &str, spec: &ResolvedSpec) -> Result<PackOu
         let _ = writeln!(md);
         let _ = writeln!(md, "## Omitted Files");
         let _ = writeln!(md);
-        for item in &omitted_files {
+        for item in omitted_files {
             let reason = match item.reason {
                 OmitReason::BudgetExceeded => "budget exceeded",
                 OmitReason::BinaryOrUnreadable => "binary/asset",
@@ -217,15 +369,5 @@ fn pack_full(root: &Path, repo_name: &str, spec: &ResolvedSpec) -> Result<PackOu
         }
     }
 
-    let total_files = included_files.len();
-    Ok(PackOutput {
-        mode: ExportMode::Full,
-        markdown: md,
-        included_files,
-        omitted_files,
-        total_files,
-        total_lines,
-        total_tokens: used_tokens,
-        truncated,
-    })
+    md
 }

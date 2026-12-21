@@ -229,6 +229,7 @@ pub struct RepoStats {
 pub enum ExportMode {
     #[default]
     Full,
+    Skeleton,
     Tree,
     Diff,
 }
@@ -237,6 +238,7 @@ impl ExportMode {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Full => "full",
+            Self::Skeleton => "skeleton",
             Self::Tree => "tree",
             Self::Diff => "diff",
         }
@@ -255,6 +257,7 @@ impl FromStr for ExportMode {
     fn from_str(s: &str) -> Result<Self> {
         match s.trim().to_ascii_lowercase().as_str() {
             "full" => Ok(Self::Full),
+            "skeleton" => Ok(Self::Skeleton),
             "tree" => Ok(Self::Tree),
             "diff" => Ok(Self::Diff),
             _ => Err(BaelError::InvalidExportMode { raw: s.to_owned() }),
