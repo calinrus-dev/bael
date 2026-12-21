@@ -429,8 +429,7 @@ export function buildPreviewAgentInfo(): AgentIntegrationInfo {
             "inputSchema": {
                   "type": "object",
                   "required": [
-                        "path",
-                        "query"
+                        "path"
                   ]
             }
       },

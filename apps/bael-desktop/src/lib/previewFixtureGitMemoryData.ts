@@ -14,7 +14,7 @@ export const FIXTURE_GIT_STATUS: GitStatusReport = {
   head_sha: "f507e2f8a4c1d903e27b418e5c1f0a6912b4c8d1",
   ahead: 2,
   behind: 0,
-  dirty_count: 3,
+  dirty_count: 4,
   staged: ["src/sim.rs"],
   modified: ["shaders/pbr.slang", "web/client.ts"],
   untracked: [".bael/memory/shader-binding-layout.md"],

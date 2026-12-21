@@ -214,7 +214,7 @@ export function BrainView({ snapshot }: BrainViewProps) {
           </div>
 
           <Badge tone="emerald" mono>
-            {entries.length} memory
+            {hits ? hits.length : entries.length} memory
           </Badge>
           <Badge tone="amber" mono>
             {docs.length} docs
