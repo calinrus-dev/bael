@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AgentsView } from "./features/agents/AgentsView";
 import { AnalyticsView } from "./features/analytics/AnalyticsView";
 import { AuditView } from "./features/audit/AuditView";
+import { BrainView } from "./features/brain/BrainView";
 import { ExporterView } from "./features/exporter/ExporterView";
+import { GitHubView } from "./features/git/GitHubView";
 import { GraphView } from "./features/graph/GraphView";
 import { ProjectsView } from "./features/projects/ProjectsView";
-import { RoadmapView } from "./features/roadmap/RoadmapView";
 import {
   addProject,
   getAgentStatus,
@@ -191,10 +192,24 @@ export function App() {
         onSelect: () => setActiveView("audit"),
       },
       {
+        id: "nav-git",
+        group: "Navigation",
+        label: "Git & GitHub",
+        detail: "Working tree, PRs, Issues, CI Watch & surgical failure logs",
+        onSelect: () => setActiveView("git"),
+      },
+      {
+        id: "nav-brain",
+        group: "Navigation",
+        label: "Docs & Brain",
+        detail: "Shared .bael/memory/ BM25 search & project Markdown docs",
+        onSelect: () => setActiveView("brain"),
+      },
+      {
         id: "nav-agents",
         group: "Navigation",
         label: "Agents & MCP",
-        detail: "Antigravity, Codex, Claude Code (9 tools)",
+        detail: "Antigravity, Codex, Claude Code (14 tools)",
         onSelect: () => setActiveView("agents"),
       },
     ];
@@ -258,7 +273,7 @@ export function App() {
           if (activeProjectPath) void refreshSnapshot(activeProjectPath, lineThreshold);
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
-        mcpToolCount={agentInfo?.tools.length ?? 9}
+        mcpToolCount={agentInfo?.tools.length ?? 14}
         isBrowserPreview={isBrowserPreview}
       >
         {activeView === "projects" ? (
@@ -295,10 +310,12 @@ export function App() {
           />
         ) : activeView === "audit" ? (
           <AuditView snapshot={snapshot} onInspectFile={handleInspectFileInGraph} />
-        ) : activeView === "agents" ? (
-          <AgentsView agentInfo={agentInfo} />
+        ) : activeView === "git" ? (
+          <GitHubView snapshot={snapshot} />
+        ) : activeView === "brain" ? (
+          <BrainView snapshot={snapshot} />
         ) : (
-          <RoadmapView kind={activeView} />
+          <AgentsView agentInfo={agentInfo} />
         )}
       </AppShell>
 

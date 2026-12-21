@@ -58,9 +58,10 @@
   --scrollbar-thumb: #4b586e;
   --scrollbar-track: #0d1118;
 
-  /* Checkbox Mask Icons */
+  /* Checkbox & Disclosure Mask Icons */
   --icon-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>");
   --icon-dash: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'><line x1='5' y1='12' x2='19' y2='12'/></svg>");
+  --icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
 }
 
 * {
@@ -218,6 +219,62 @@ dialog.bael-dialog::backdrop {
   backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+dialog.bael-dialog.bael-dialog-form {
+  width: min(600px, calc(100vw - 32px));
+  max-height: min(680px, calc(100vh - 48px));
+  margin: auto;
+}
+
+/* Native <details> / <summary> accordion styling (Modern Web Guidance) */
+details.bael-details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+details.bael-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.bael-details > summary::before {
+  content: "";
+  inline-size: 14px;
+  block-size: 14px;
+  flex-shrink: 0;
+  background-color: var(--text-muted);
+  mask: var(--icon-chevron) no-repeat center / contain;
+  -webkit-mask: var(--icon-chevron) no-repeat center / contain;
+  rotate: -90deg;
+}
+
+details.bael-details[open] > summary::before {
+  rotate: 0deg;
+  background-color: var(--accent-coral);
+}
+
+details.bael-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+details.bael-details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  details.bael-details > summary::before {
+    transition: rotate 180ms ease, background-color 180ms ease;
+  }
+
+  details.bael-details::details-content {
+    transition: block-size 220ms ease, content-visibility 220ms ease;
+    transition-behavior: allow-discrete;
+  }
 }
 
 /* High Contrast / Forced Colors Mode support (Windows) */

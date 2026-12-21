@@ -3,12 +3,22 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import type {
   AgentIntegrationInfo,
   AuditReport,
+  CiFailuresReport,
+  CommitEntry,
   DependencyGraph,
   FileOutline,
+  GitHubStatusReport,
+  GitStatusReport,
   ImpactReport,
+  MemoryEntry,
+  MemoryKind,
+  MemoryQueryHit,
+  NewMemoryEntryArgs,
   PackCommandArgs,
   PackOutput,
   ProjectCardData,
+  ProjectDocContent,
+  ProjectDocSummary,
   ProjectRecord,
   SymbolSlice,
   WorkspaceSnapshot,
@@ -26,6 +36,18 @@ import {
   previewRunAudit,
   previewSliceSymbol,
 } from "./previewFixture";
+import {
+  previewGhCiFailures,
+  previewGhStatus,
+  previewGitStatus,
+  previewGitTimeline,
+  previewListProjectDocs,
+  previewMemoryAdd,
+  previewMemoryDelete,
+  previewMemoryList,
+  previewMemoryQuery,
+  previewReadProjectDoc,
+} from "./previewFixtureGitMemory";
 
 declare global {
   interface Window {
@@ -188,4 +210,110 @@ export async function runAudit(
     root,
     rulesPath: rulesPath ?? null,
   });
+}
+
+// ============================================================================
+// Phase 3: Git & GitHub, CI Failure Extraction, Shared Memory & Project Docs
+// ============================================================================
+
+export async function getGitStatus(root: string): Promise<GitStatusReport> {
+  if (!isTauriRuntime()) {
+    return previewGitStatus();
+  }
+  return invoke<GitStatusReport>("git_status", { root });
+}
+
+export async function getGitTimeline(root: string, limit = 20): Promise<CommitEntry[]> {
+  if (!isTauriRuntime()) {
+    return previewGitTimeline(limit);
+  }
+  return invoke<CommitEntry[]>("git_timeline", { root, limit });
+}
+
+export async function getGhStatus(root: string, limit = 10): Promise<GitHubStatusReport> {
+  if (!isTauriRuntime()) {
+    return previewGhStatus(limit);
+  }
+  return invoke<GitHubStatusReport>("gh_status", { root, limit });
+}
+
+export async function getGhCiFailures(
+  root: string,
+  prOrRun?: string | null,
+  maxLines = 120,
+): Promise<CiFailuresReport> {
+  if (!isTauriRuntime()) {
+    return previewGhCiFailures(prOrRun);
+  }
+  return invoke<CiFailuresReport>("gh_ci_failures", {
+    root,
+    prOrRun: prOrRun?.trim() ? prOrRun.trim() : null,
+    maxLines,
+  });
+}
+
+export async function listMemoryEntries(
+  root: string,
+  kind?: MemoryKind | null,
+  tag?: string | null,
+): Promise<MemoryEntry[]> {
+  if (!isTauriRuntime()) {
+    return previewMemoryList(kind, tag);
+  }
+  return invoke<MemoryEntry[]>("memory_list", {
+    root,
+    kind: kind ?? null,
+    tag: tag?.trim() ? tag.trim() : null,
+  });
+}
+
+export async function queryMemoryEntries(
+  root: string,
+  query: string,
+  kind?: MemoryKind | null,
+  paths?: string[] | null,
+  limit = 25,
+): Promise<MemoryQueryHit[]> {
+  if (!isTauriRuntime()) {
+    return previewMemoryQuery(query, kind, paths, limit);
+  }
+  return invoke<MemoryQueryHit[]>("memory_query", {
+    root,
+    query,
+    kind: kind ?? null,
+    paths: paths && paths.length > 0 ? paths : null,
+    limit,
+  });
+}
+
+export async function addMemoryEntry(
+  root: string,
+  args: NewMemoryEntryArgs,
+): Promise<MemoryEntry> {
+  if (!isTauriRuntime()) {
+    return previewMemoryAdd(args);
+  }
+  return invoke<MemoryEntry>("memory_add", { root, args });
+}
+
+export async function deleteMemoryEntry(root: string, id: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    previewMemoryDelete(id);
+    return;
+  }
+  await invoke<void>("memory_delete", { root, id });
+}
+
+export async function listProjectDocs(root: string): Promise<ProjectDocSummary[]> {
+  if (!isTauriRuntime()) {
+    return previewListProjectDocs();
+  }
+  return invoke<ProjectDocSummary[]>("list_project_docs", { root });
+}
+
+export async function readProjectDoc(root: string, path: string): Promise<ProjectDocContent> {
+  if (!isTauriRuntime()) {
+    return previewReadProjectDoc(path);
+  }
+  return invoke<ProjectDocContent>("read_project_doc", { root, path });
 }

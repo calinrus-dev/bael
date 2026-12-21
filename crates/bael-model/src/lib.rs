@@ -7,6 +7,7 @@
 mod analysis;
 mod domain;
 mod error;
+mod git_memory;
 mod types;
 
 pub use analysis::{
@@ -16,6 +17,11 @@ pub use analysis::{
 };
 pub use domain::{AuditRule, LineRange, PresetName, RepoPath, SymbolId, TokenBudget};
 pub use error::{BaelError, Result};
+pub use git_memory::{
+    CiFailureBlock, CiFailuresReport, CiRunSummary, CommitEntry, GitHubStatusReport,
+    GitStatusReport, IssueSummary, MemoryEntry, MemoryId, MemoryKind, MemoryQueryHit,
+    NewMemoryEntry, PrSummary, ProjectDocContent, ProjectDocSummary,
+};
 pub use types::{
     BaelConfig, DirStats, DirSummary, ExportMode, FileEntry, FileRole, Hotspot, Language,
     LanguageStats, OmitReason, OmittedFile, PackOutput, PackRequest, PackedFileInfo, Preset,

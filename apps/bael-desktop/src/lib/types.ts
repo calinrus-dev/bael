@@ -1,4 +1,4 @@
-// Exact 1:1 TypeScript mirror of `crates/bael-model/src/{types,analysis}.rs` and Tauri IPC DTOs.
+// Exact 1:1 TypeScript mirror of `crates/bael-model/src/{types,analysis,git_memory}.rs` and Tauri IPC DTOs.
 
 export type Language =
   | "mojo"
@@ -329,12 +329,137 @@ export interface AuditReport {
   findings: AuditFinding[];
 }
 
+// ============================================================================
+// Phase 3: Git & GitHub, Surgical CI Failure Extraction, Shared Memory & Docs
+// ============================================================================
+
+export interface GitStatusReport {
+  branch: string;
+  head_sha: string | null;
+  ahead: number;
+  behind: number;
+  dirty_count: number;
+  staged: string[];
+  modified: string[];
+  untracked: string[];
+  remote_url: string | null;
+}
+
+export interface CommitEntry {
+  sha: string;
+  short_sha: string;
+  author: string;
+  timestamp: string;
+  subject: string;
+  refs: string[];
+}
+
+export interface PrSummary {
+  number: number;
+  title: string;
+  state: string;
+  author: string;
+  head_ref: string;
+  base_ref: string;
+  is_draft: boolean;
+  url: string;
+  updated_at: string;
+}
+
+export interface IssueSummary {
+  number: number;
+  title: string;
+  state: string;
+  author: string;
+  labels: string[];
+  url: string;
+  updated_at: string;
+}
+
+export interface CiRunSummary {
+  id: number;
+  name: string;
+  workflow: string;
+  status: string;
+  conclusion: string | null;
+  branch: string;
+  event: string;
+  url: string;
+  created_at: string;
+}
+
+export interface GitHubStatusReport {
+  repo: string;
+  open_prs: PrSummary[];
+  open_issues: IssueSummary[];
+  recent_runs: CiRunSummary[];
+}
+
+export interface CiFailureBlock {
+  job: string;
+  step: string;
+  headline: string;
+  lines: string[];
+  line_count: number;
+}
+
+export interface CiFailuresReport {
+  run_id: number;
+  run_url: string;
+  total_raw_lines: number;
+  extracted_lines: number;
+  blocks: CiFailureBlock[];
+}
+
+export type MemoryKind = "decision" | "invariant" | "pitfall" | "note";
+
+export interface MemoryEntry {
+  id: string;
+  title: string;
+  kind: MemoryKind;
+  tags: string[];
+  paths: string[];
+  author: string | null;
+  created: string;
+  updated: string;
+  body: string;
+}
+
+export interface NewMemoryEntryArgs {
+  id?: string | null;
+  title: string;
+  kind: MemoryKind;
+  tags: string[];
+  paths: string[];
+  author?: string | null;
+  body: string;
+}
+
+export interface MemoryQueryHit {
+  entry: MemoryEntry;
+  score: number;
+  matched_terms: string[];
+  path_boosted: boolean;
+}
+
+export interface ProjectDocSummary {
+  path: string;
+  title: string;
+  lines: number;
+  headings: string[];
+}
+
+export interface ProjectDocContent {
+  summary: ProjectDocSummary;
+  content: string;
+}
+
 export type NavViewId =
   | "projects"
   | "exporter"
   | "graph"
   | "analytics"
   | "audit"
-  | "agents"
   | "git"
-  | "brain";
+  | "brain"
+  | "agents";

@@ -2,7 +2,7 @@
 
 Bael exposes identical repository intelligence to **Antigravity**, **Codex**, and **Claude Code** via a native JSON-RPC 2.0 stdio MCP server (`bael mcp`) and deterministic CLI output (`--json` / `--md`).
 
-## Exposed MCP Tools (9 Tools)
+## Exposed MCP Tools (14 Tools)
 
 | Tool | Purpose | Key Parameters |
 | --- | --- | --- |
@@ -15,6 +15,11 @@ Bael exposes identical repository intelligence to **Antigravity**, **Codex**, an
 | `bael_graph` | Intra-repo dependency DAG, Tarjan cycles, and orphan modules | `path`, `cycles_only?`, `orphans_only?`, `limit?` |
 | `bael_impact` | Reverse-dependency blast radius and affected tests | `path`, `target`, `max_depth?` |
 | `bael_audit` | Engineering audit (file/fn size, cycles, layer rules, markers) | `path`, `rules_path?`, `limit?` |
+| `bael_git_status` | Git branch, HEAD SHA, ahead/behind, staged/modified/untracked files | `path` |
+| `bael_gh_status` | Open GitHub PRs, issues, and recent Actions workflow runs | `path`, `limit?` |
+| `bael_ci_failures` | Surgical extraction of compiler/test/lint errors from failed CI logs | `path`, `pr_or_run?`, `max_lines?` |
+| `bael_memory_query` | BM25-ranked search across `.bael/memory/` with path-prefix boost | `path`, `query?`, `kind?`, `paths?`, `limit?` |
+| `bael_memory_add` | Persist a decision, invariant, pitfall, or note to `.bael/memory/` | `path`, `title`, `kind`, `tags?`, `paths?`, `body`, `author?`, `id?` |
 
 All tool input schemas are derived directly from Rust structs using `schemars`, preventing drift between documentation, schema, and runtime validation.
 

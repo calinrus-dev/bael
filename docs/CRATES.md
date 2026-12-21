@@ -1,4 +1,4 @@
-# Standalone Crates Guide
+# Standalone Crates Guide (10 Crates)
 
 Every crate in `crates/` is designed to be consumed independently without pulling Tauri, CLI, or MCP dependencies.
 
@@ -6,7 +6,7 @@ Every crate in `crates/` is designed to be consumed independently without pullin
 
 Zero-IO domain types, validated value objects, error taxonomy (`BaelError`), and `schemars`-annotated DTOs.
 
-- **Key types:** `RepoPath`, `TokenBudget`, `LineRange`, `PresetName`, `SymbolId`, `AuditRule`, `Language`, `FileRole`, `ExportMode`, `FileOutline`, `Symbol`, `SymbolSlice`, `RawImport`, `DependencyGraph`, `ImpactReport`, `AuditConfig`, `AuditReport`.
+- **Key types:** `RepoPath`, `TokenBudget`, `LineRange`, `PresetName`, `SymbolId`, `AuditRule`, `MemoryId`, `MemoryKind`, `Language`, `FileRole`, `ExportMode`, `FileOutline`, `Symbol`, `SymbolSlice`, `RawImport`, `DependencyGraph`, `ImpactReport`, `AuditConfig`, `AuditReport`, `GitStatusReport`, `CommitEntry`, `GitHubStatusReport`, `CiFailureBlock`, `CiFailuresReport`, `MemoryEntry`, `NewMemoryEntry`, `MemoryQueryHit`, `ProjectDocSummary`, `ProjectDocContent`.
 - **Dependencies:** `serde`, `schemars`, `thiserror`.
 
 ## `bael-scan`
@@ -39,6 +39,22 @@ Real engineering audit engine loading optional `.bael/rules.toml` (falling back 
 - **Key APIs:** `audit_repo`, `audit_scan`, `load_rules`, `compile_rules`.
 - **Dependencies:** `bael-model`, `bael-scan`, `bael-graph`, `bael-ast`, `globset`, `toml`.
 
+## `bael-git`
+
+Cross-platform Git status/timeline, GitHub CLI (`gh`) status, and surgical CI failure log extraction with zero OpenSSL/libgit2/CMake build requirements.
+
+- **Key APIs:** `git_status`, `git_timeline`, `gh_status`, `gh_ci_failures`, `extract_failure_blocks`.
+- **Failure extraction:** strips ANSI escapes and GitHub Actions timestamps, detects compiler/test/lint anchors across Rust, Mojo, C/C++/MSVC, TypeScript, Python/pytest, and generic runners, merges overlapping `-2/+4` context windows, and caps strictly at `max_lines`.
+- **Dependencies:** `bael-model`, `serde`, `serde_json`, `thiserror`.
+
+## `bael-memory`
+
+Shared repository agent memory (`.bael/memory/<id>.md`) and project Markdown docs index with zero git, tree-sitter, or UI dependencies.
+
+- **Key APIs:** `list_entries`, `add_entry`, `delete_entry`, `query_memory`, `list_project_docs`, `read_project_doc`.
+- **Ranking:** BM25-weighted scoring across title (`3×`), tags (`2.5×`), paths (`2×`), and body (`1×`) with path-prefix overlap boosting and deterministic `updated desc, id asc` tie-breaking.
+- **Dependencies:** `bael-model`, `serde`, `toml`, `thiserror`.
+
 ## `bael-pack`
 
 Deterministic Markdown (`full`, `skeleton`, `tree`, `diff`) context exporter with preset loading and optional clipboard & AST skeleton support.
@@ -48,7 +64,7 @@ Deterministic Markdown (`full`, `skeleton`, `tree`, `diff`) context exporter wit
 
 ## `bael-mcp`
 
-Stateless JSON-RPC 2.0 stdio MCP server exposing 9 tools (`bael_overview`, `bael_tree`, `bael_stats`, `bael_pack`, `bael_outline`, `bael_slice`, `bael_graph`, `bael_impact`, `bael_audit`) with `schemars`-generated input schemas.
+Stateless JSON-RPC 2.0 stdio MCP server exposing 14 live tools (`bael_overview`, `bael_tree`, `bael_stats`, `bael_pack`, `bael_outline`, `bael_slice`, `bael_graph`, `bael_impact`, `bael_audit`, `bael_git_status`, `bael_gh_status`, `bael_ci_failures`, `bael_memory_query`, `bael_memory_add`) with `schemars`-generated input schemas.
 
 ## `bael-cli`
 
@@ -62,6 +78,12 @@ Single binary `bael` exposing:
 - `bael graph [path] [--cycles-only] [--orphans-only] [--limit N] [--json]`
 - `bael impact <path> <target> [--max-depth N] [--json]`
 - `bael audit [path] [--rules FILE] [--limit N] [--json]`
+- `bael git status [path] [--json]`
+- `bael git timeline [path] [--limit N] [--json]`
+- `bael gh status [path] [--limit N] [--json]`
+- `bael ci-errors [path] [--pr N | --run ID] [--max-lines N] [--json]`
+- `bael memory list|search|add|delete [path]`
+- `bael docs [path] [--read FILE] [--json]`
 - `bael projects [add|list|remove]`
 - `bael mcp`
 - `bael agent install --target antigravity|codex|claude|all [--dry-run]`

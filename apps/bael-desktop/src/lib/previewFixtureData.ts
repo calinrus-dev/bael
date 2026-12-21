@@ -392,6 +392,59 @@ export function buildPreviewAgentInfo(): AgentIntegrationInfo {
                         "path"
                   ]
             }
+      },
+      {
+            "name": "bael_git_status",
+            "description": "Inspect Git branch, HEAD SHA, ahead/behind counts, staged/modified/untracked files, and origin remote URL.",
+            "inputSchema": {
+                  "type": "object",
+                  "required": [
+                        "path"
+                  ]
+            }
+      },
+      {
+            "name": "bael_gh_status",
+            "description": "Fetch open GitHub pull requests, open issues, and recent GitHub Actions workflow runs via `gh`.",
+            "inputSchema": {
+                  "type": "object",
+                  "required": [
+                        "path"
+                  ]
+            }
+      },
+      {
+            "name": "bael_ci_failures",
+            "description": "Surgically extract compiler, test, and lint failure blocks from a failed GitHub Actions CI run log (90-98% noise reduction).",
+            "inputSchema": {
+                  "type": "object",
+                  "required": [
+                        "path"
+                  ]
+            }
+      },
+      {
+            "name": "bael_memory_query",
+            "description": "Search shared repository agent memory (.bael/memory/) with BM25 field weighting and path-prefix boosting.",
+            "inputSchema": {
+                  "type": "object",
+                  "required": [
+                        "path"
+                  ]
+            }
+      },
+      {
+            "name": "bael_memory_add",
+            "description": "Persist a new shared repository memory entry (decision, invariant, pitfall, or note) in .bael/memory/<id>.md.",
+            "inputSchema": {
+                  "type": "object",
+                  "required": [
+                        "path",
+                        "title",
+                        "kind",
+                        "body"
+                  ]
+            }
       }
 ],
   };

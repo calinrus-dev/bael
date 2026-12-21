@@ -1,4 +1,7 @@
-use bael_model::{AuditRule, ExportMode, LineRange, PresetName, RepoPath, SymbolId, TokenBudget};
+use bael_model::{
+    AuditRule, ExportMode, LineRange, MemoryId, MemoryKind, PresetName, RepoPath, SymbolId,
+    TokenBudget,
+};
 use proptest::prelude::*;
 
 fn valid_segment() -> impl Strategy<Value = String> {
@@ -111,6 +114,12 @@ proptest! {
         let parsed = AuditRule::parse(&rule);
         prop_assert!(parsed.is_ok());
     }
+
+    #[test]
+    fn memory_id_accepts_lowercase_slugs(slug in "[a-z0-9_-]{1,64}") {
+        let parsed = MemoryId::parse(&slug);
+        prop_assert!(parsed.is_ok());
+    }
 }
 
 #[test]
@@ -125,6 +134,14 @@ fn boundary_deserialization_rejects_invalid_domain_values() -> Result<(), Box<dy
     assert!(serde_json::from_str::<SymbolId>(r#""   ""#).is_err());
     assert!(serde_json::from_str::<AuditRule>(r#""UPPER_BAD""#).is_err());
     assert!(serde_json::from_str::<AuditRule>(r#""has space""#).is_err());
+    assert!(serde_json::from_str::<MemoryId>(r#""Bad/Slug""#).is_err());
+    assert!(serde_json::from_str::<MemoryId>(r#""""#).is_err());
+    assert_eq!("invariant".parse::<MemoryKind>()?, MemoryKind::Invariant);
+    assert!("bogus".parse::<MemoryKind>().is_err());
+    assert_eq!(
+        MemoryId::from_title_slug("Use Vulkan 1.3 Bindless!")?.as_str(),
+        "use-vulkan-1-3-bindless"
+    );
 
     let mode: ExportMode = "skeleton".parse()?;
     assert_eq!(mode, ExportMode::Skeleton);

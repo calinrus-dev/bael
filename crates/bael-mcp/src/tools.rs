@@ -12,6 +12,10 @@ use crate::tools_analysis::{
     AuditArgs, GraphArgs, ImpactArgs, OutlineArgs, SliceArgs, exec_audit, exec_graph, exec_impact,
     exec_outline, exec_slice,
 };
+use crate::tools_git_memory::{
+    CiFailuresArgs, GhStatusArgs, GitStatusArgs, MemoryAddArgs, MemoryQueryArgs, exec_ci_failures,
+    exec_gh_status, exec_git_status, exec_memory_add, exec_memory_query,
+};
 
 /// Arguments for `bael_overview`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -131,6 +135,31 @@ pub fn tool_definitions() -> Vec<ToolDefinition> {
             description: "Run engineering quality audit (file length hotspots, oversized functions, dependency cycles, architectural layer violations, and TODO/FIXME markers).".to_owned(),
             input_schema: schema_json::<AuditArgs>(),
         },
+        ToolDefinition {
+            name: "bael_git_status".to_owned(),
+            description: "Inspect Git branch, HEAD SHA, ahead/behind counts, staged/modified/untracked files, and origin remote URL.".to_owned(),
+            input_schema: schema_json::<GitStatusArgs>(),
+        },
+        ToolDefinition {
+            name: "bael_gh_status".to_owned(),
+            description: "Fetch open GitHub pull requests, open issues, and recent GitHub Actions workflow runs via `gh`.".to_owned(),
+            input_schema: schema_json::<GhStatusArgs>(),
+        },
+        ToolDefinition {
+            name: "bael_ci_failures".to_owned(),
+            description: "Surgically extract compiler, test, and lint failure blocks from a failed GitHub Actions CI run log (90-98% noise reduction).".to_owned(),
+            input_schema: schema_json::<CiFailuresArgs>(),
+        },
+        ToolDefinition {
+            name: "bael_memory_query".to_owned(),
+            description: "Search shared repository agent memory (.bael/memory/) with BM25 field weighting and path-prefix boosting.".to_owned(),
+            input_schema: schema_json::<MemoryQueryArgs>(),
+        },
+        ToolDefinition {
+            name: "bael_memory_add".to_owned(),
+            description: "Persist a new shared repository memory entry (decision, invariant, pitfall, or note) in .bael/memory/<id>.md.".to_owned(),
+            input_schema: schema_json::<MemoryAddArgs>(),
+        },
     ]
 }
 
@@ -175,6 +204,26 @@ pub(crate) fn dispatch_tool(name: &str, args: Value) -> Result<CallToolResult> {
         "bael_audit" => {
             let parsed: AuditArgs = parse_args(name, args)?;
             exec_audit(parsed)
+        }
+        "bael_git_status" => {
+            let parsed: GitStatusArgs = parse_args(name, args)?;
+            exec_git_status(parsed)
+        }
+        "bael_gh_status" => {
+            let parsed: GhStatusArgs = parse_args(name, args)?;
+            exec_gh_status(parsed)
+        }
+        "bael_ci_failures" => {
+            let parsed: CiFailuresArgs = parse_args(name, args)?;
+            exec_ci_failures(parsed)
+        }
+        "bael_memory_query" => {
+            let parsed: MemoryQueryArgs = parse_args(name, args)?;
+            exec_memory_query(parsed)
+        }
+        "bael_memory_add" => {
+            let parsed: MemoryAddArgs = parse_args(name, args)?;
+            exec_memory_add(parsed)
         }
         other => Err(BaelError::Protocol {
             code: crate::protocol::ERR_INVALID_PARAMS,

@@ -1,5 +1,6 @@
 mod commands;
 mod commands_analysis;
+mod commands_git_memory;
 mod registry;
 
 #[cfg(target_os = "windows")]
@@ -31,6 +32,16 @@ pub fn run() {
             commands_analysis::build_graph,
             commands_analysis::compute_impact,
             commands_analysis::run_audit,
+            commands_git_memory::git_status,
+            commands_git_memory::git_timeline,
+            commands_git_memory::gh_status,
+            commands_git_memory::gh_ci_failures,
+            commands_git_memory::memory_list,
+            commands_git_memory::memory_query,
+            commands_git_memory::memory_add,
+            commands_git_memory::memory_delete,
+            commands_git_memory::list_project_docs,
+            commands_git_memory::read_project_doc,
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {

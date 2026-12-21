@@ -1,4 +1,4 @@
-import type { AuditSeverity, FileRole, Language, SymbolKind } from "./types";
+import type { AuditSeverity, FileRole, Language, MemoryKind, SymbolKind } from "./types";
 
 export function formatNumber(n: number): string {
   return n.toLocaleString("en-US");
@@ -91,3 +91,27 @@ export const SEVERITY_META: Record<
   warning: { label: "Warning", tone: "amber" },
   info: { label: "Info", tone: "cyan" },
 };
+
+export const MEMORY_KIND_META: Record<
+  MemoryKind,
+  { label: string; tone: "emerald" | "cyan" | "coral" | "amber" }
+> = {
+  decision: { label: "Decision", tone: "emerald" },
+  invariant: { label: "Invariant", tone: "cyan" },
+  pitfall: { label: "Pitfall", tone: "coral" },
+  note: { label: "Note", tone: "amber" },
+};
+
+export function formatShortTimestamp(iso: string): string {
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return iso;
+  const diffSec = Math.round((Date.now() - parsed) / 1000);
+  if (diffSec < 60 && diffSec >= -60) return "just now";
+  const absMin = Math.round(Math.abs(diffSec) / 60);
+  if (absMin < 60) return diffSec >= 0 ? `${absMin}m ago` : `in ${absMin}m`;
+  const absHr = Math.round(absMin / 60);
+  if (absHr < 48) return diffSec >= 0 ? `${absHr}h ago` : `in ${absHr}h`;
+  const absDays = Math.round(absHr / 24);
+  if (absDays < 30) return diffSec >= 0 ? `${absDays}d ago` : `in ${absDays}d`;
+  return iso.slice(0, 10);
+}

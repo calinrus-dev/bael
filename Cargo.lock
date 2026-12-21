@@ -125,8 +125,10 @@ version = "0.1.0"
 dependencies = [
  "bael-ast",
  "bael-audit",
+ "bael-git",
  "bael-graph",
  "bael-mcp",
+ "bael-memory",
  "bael-model",
  "bael-pack",
  "bael-scan",
@@ -136,6 +138,17 @@ dependencies = [
  "serde_json",
  "tempfile",
  "toml",
+]
+
+[[package]]
+name = "bael-git"
+version = "0.1.0"
+dependencies = [
+ "bael-model",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
@@ -154,7 +167,9 @@ version = "0.1.0"
 dependencies = [
  "bael-ast",
  "bael-audit",
+ "bael-git",
  "bael-graph",
+ "bael-memory",
  "bael-model",
  "bael-pack",
  "bael-scan",
@@ -162,6 +177,17 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "bael-memory"
+version = "0.1.0"
+dependencies = [
+ "bael-model",
+ "serde",
+ "tempfile",
+ "thiserror",
+ "toml",
 ]
 
 [[package]]
