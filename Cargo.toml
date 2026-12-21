@@ -6,6 +6,8 @@ members = [
     "crates/bael-ast",
     "crates/bael-graph",
     "crates/bael-audit",
+    "crates/bael-git",
+    "crates/bael-memory",
     "crates/bael-pack",
     "crates/bael-mcp",
     "crates/bael-cli",
@@ -38,6 +40,8 @@ bael-scan = { path = "crates/bael-scan", version = "0.1.0" }
 bael-ast = { path = "crates/bael-ast", version = "0.1.0" }
 bael-graph = { path = "crates/bael-graph", version = "0.1.0" }
 bael-audit = { path = "crates/bael-audit", version = "0.1.0" }
+bael-git = { path = "crates/bael-git", version = "0.1.0" }
+bael-memory = { path = "crates/bael-memory", version = "0.1.0" }
 bael-pack = { path = "crates/bael-pack", version = "0.1.0" }
 bael-mcp = { path = "crates/bael-mcp", version = "0.1.0" }
 

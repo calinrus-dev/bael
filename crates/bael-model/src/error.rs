@@ -36,6 +36,17 @@ pub enum BaelError {
     InvalidAuditRule { raw: String },
 
     #[error(
+        "invalid memory id `{raw}`: use 1..=64 lowercase ASCII alphanumeric, `-`, or `_` characters"
+    )]
+    InvalidMemoryId { raw: String },
+
+    #[error("unknown memory kind `{raw}`: expected one of decision, invariant, pitfall, note")]
+    InvalidMemoryKind { raw: String },
+
+    #[error("memory entry `{id}` not found")]
+    MemoryNotFound { id: String },
+
+    #[error(
         "unknown file role `{raw}`: expected one of code, shader, test, doc, script, config, asset"
     )]
     InvalidFileRole { raw: String },
@@ -82,6 +93,9 @@ pub enum BaelError {
 
     #[error("git operation failed: {message}")]
     Git { message: String },
+
+    #[error("GitHub CLI operation failed: {message}")]
+    GitHub { message: String },
 
     #[error("protocol error ({code}): {message}")]
     Protocol { code: i32, message: String },

@@ -76,7 +76,7 @@ fn spawned_bael_mcp_binary_handles_full_jsonrpc_session() -> Result<(), Box<dyn 
     let tools = list_resp["result"]["tools"]
         .as_array()
         .ok_or("expected tools array")?;
-    assert_eq!(tools.len(), 9);
+    assert_eq!(tools.len(), 14);
 
     // 4. bael_overview
     let overview_resp = send_and_read(
@@ -190,6 +190,93 @@ fn spawned_bael_mcp_binary_handles_full_jsonrpc_session() -> Result<(), Box<dyn 
         .ok_or("missing audit content")?;
     assert!(audit_txt.contains("layer-violation"));
 
+    // 9. Phase 3 tools over stdio subprocess: bael_git_status, bael_memory_add, bael_memory_query.
+    let temp_repo = TempDir::new()?;
+    let temp_root = temp_repo.path().display().to_string();
+    assert!(
+        Command::new("git")
+            .args(["init", "-b", "main"])
+            .current_dir(temp_repo.path())
+            .output()?
+            .status
+            .success()
+    );
+
+    let git_resp = send_and_read(
+        &mut stdin,
+        &mut reader,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {
+                "name": "bael_git_status",
+                "arguments": {"path": temp_root}
+            }
+        }),
+    )?;
+    let git_val: Value = serde_json::from_str(
+        git_resp["result"]["content"][0]["text"]
+            .as_str()
+            .ok_or("missing git status content")?,
+    )?;
+    assert_eq!(git_val["branch"], "main");
+    assert_eq!(git_val["dirty_count"], 0);
+
+    let mem_add_resp = send_and_read(
+        &mut stdin,
+        &mut reader,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "tools/call",
+            "params": {
+                "name": "bael_memory_add",
+                "arguments": {
+                    "path": temp_root,
+                    "title": "Zero unsafe Rust policy",
+                    "kind": "invariant",
+                    "tags": ["rust", "safety"],
+                    "paths": ["crates/bael-git"],
+                    "body": "All workspace crates forbid unsafe_code.",
+                    "author": "calin"
+                }
+            }
+        }),
+    )?;
+    let mem_add_val: Value = serde_json::from_str(
+        mem_add_resp["result"]["content"][0]["text"]
+            .as_str()
+            .ok_or("missing memory add content")?,
+    )?;
+    assert_eq!(mem_add_val["id"], "zero-unsafe-rust-policy");
+
+    let mem_query_resp = send_and_read(
+        &mut stdin,
+        &mut reader,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "tools/call",
+            "params": {
+                "name": "bael_memory_query",
+                "arguments": {
+                    "path": temp_root,
+                    "query": "unsafe rust",
+                    "paths": ["crates/bael-git/src/lib.rs"],
+                    "limit": 5
+                }
+            }
+        }),
+    )?;
+    let mem_query_val: Value = serde_json::from_str(
+        mem_query_resp["result"]["content"][0]["text"]
+            .as_str()
+            .ok_or("missing memory query content")?,
+    )?;
+    assert_eq!(mem_query_val["total_hits"], 1);
+    assert_eq!(mem_query_val["hits"][0]["path_boosted"], true);
+
     drop(stdin);
     let status = child.wait()?;
     assert!(status.success());
@@ -265,6 +352,129 @@ fn cli_phase2_analysis_subcommands_work_end_to_end() -> Result<(), Box<dyn std::
     let skel_txt = String::from_utf8(skel.stdout)?;
     assert!(skel_txt.contains("Mode: `skeleton`"));
     assert!(skel_txt.contains("..."));
+    Ok(())
+}
+
+#[test]
+fn cli_phase3_git_memory_and_docs_work_end_to_end() -> Result<(), Box<dyn std::error::Error>> {
+    let fixture = fixture_root();
+    let temp = TempDir::new()?;
+    let root = temp.path();
+
+    assert!(
+        Command::new("git")
+            .args(["init", "-b", "main"])
+            .current_dir(root)
+            .output()?
+            .status
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .args(["config", "user.name", "Bael CLI Test"])
+            .current_dir(root)
+            .output()?
+            .status
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .args(["config", "user.email", "cli@bael.dev"])
+            .current_dir(root)
+            .output()?
+            .status
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .args(["config", "commit.gpgsign", "false"])
+            .current_dir(root)
+            .output()?
+            .status
+            .success()
+    );
+    std::fs::write(root.join("README.md"), "# Temp Project\n")?;
+    assert!(
+        Command::new("git")
+            .args(["add", "README.md"])
+            .current_dir(root)
+            .output()?
+            .status
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .args(["commit", "-m", "chore: initial commit"])
+            .current_dir(root)
+            .output()?
+            .status
+            .success()
+    );
+
+    let status = Command::new(bael_bin())
+        .args(["git", "status"])
+        .arg(root)
+        .arg("--json")
+        .output()?;
+    assert!(status.status.success());
+    let status_json: Value = serde_json::from_slice(&status.stdout)?;
+    assert_eq!(status_json["branch"], "main");
+    assert_eq!(status_json["dirty_count"], 0);
+
+    let timeline = Command::new(bael_bin())
+        .args(["git", "timeline"])
+        .arg(root)
+        .args(["--limit", "5", "--json"])
+        .output()?;
+    assert!(timeline.status.success());
+    let commits: Value = serde_json::from_slice(&timeline.stdout)?;
+    assert_eq!(commits[0]["subject"], "chore: initial commit");
+
+    let mem_add = Command::new(bael_bin())
+        .args(["memory", "add"])
+        .arg(root)
+        .args([
+            "--title",
+            "Use deterministic TOML frontmatter",
+            "--kind",
+            "decision",
+            "--tags",
+            "memory,storage",
+            "--paths",
+            "crates/bael-memory",
+            "--body",
+            "Store shared notes as Markdown with +++ TOML frontmatter.",
+            "--json",
+        ])
+        .output()?;
+    assert!(mem_add.status.success());
+    let added: Value = serde_json::from_slice(&mem_add.stdout)?;
+    let id = added["id"].as_str().ok_or("missing memory id")?;
+
+    let mem_search = Command::new(bael_bin())
+        .args(["memory", "search"])
+        .arg(root)
+        .args(["--query", "toml frontmatter", "--json"])
+        .output()?;
+    assert!(mem_search.status.success());
+    let hits: Value = serde_json::from_slice(&mem_search.stdout)?;
+    assert_eq!(hits[0]["entry"]["id"], id);
+
+    let mem_del = Command::new(bael_bin())
+        .args(["memory", "delete"])
+        .arg(root)
+        .args(["--id", id, "--json"])
+        .output()?;
+    assert!(mem_del.status.success());
+
+    let docs = Command::new(bael_bin())
+        .arg("docs")
+        .arg(&fixture)
+        .arg("--json")
+        .output()?;
+    assert!(docs.status.success());
+    let docs_json: Value = serde_json::from_slice(&docs.stdout)?;
+    assert_eq!(docs_json[0]["path"], "README.md");
     Ok(())
 }
 

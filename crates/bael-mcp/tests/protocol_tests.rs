@@ -1,8 +1,10 @@
 use std::io::Cursor;
 use std::path::PathBuf;
+use std::process::Command;
 
 use bael_mcp::{JsonRpcResponse, MCP_PROTOCOL_VERSION, McpServer, run_stdio_with_io};
 use serde_json::{Value, json};
+use tempfile::TempDir;
 
 fn fixture_root() -> String {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -13,8 +15,16 @@ fn fixture_root() -> String {
 }
 
 #[test]
-fn mcp_initialize_list_and_all_nine_tools() -> Result<(), Box<dyn std::error::Error>> {
+fn mcp_initialize_list_and_all_fourteen_tools() -> Result<(), Box<dyn std::error::Error>> {
     let fixture = fixture_root();
+    let temp = TempDir::new()?;
+    let temp_root = temp.path().display().to_string();
+    let git_init = Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()?;
+    assert!(git_init.status.success());
+
     let input_frames = [
         json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": MCP_PROTOCOL_VERSION}}),
         json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
@@ -29,6 +39,9 @@ fn mcp_initialize_list_and_all_nine_tools() -> Result<(), Box<dyn std::error::Er
         json!({"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "bael_graph", "arguments": {"path": fixture, "limit": 50}}}),
         json!({"jsonrpc": "2.0", "id": 11, "method": "tools/call", "params": {"name": "bael_impact", "arguments": {"path": fixture, "target": "src/vec.mojo"}}}),
         json!({"jsonrpc": "2.0", "id": 12, "method": "tools/call", "params": {"name": "bael_audit", "arguments": {"path": fixture, "limit": 50}}}),
+        json!({"jsonrpc": "2.0", "id": 13, "method": "tools/call", "params": {"name": "bael_git_status", "arguments": {"path": temp_root}}}),
+        json!({"jsonrpc": "2.0", "id": 14, "method": "tools/call", "params": {"name": "bael_memory_add", "arguments": {"path": temp_root, "title": "Bindless Vulkan rule", "kind": "invariant", "tags": ["vulkan"], "paths": ["shaders/pbr.slang"], "body": "Keep PBR samplers in descriptor set 0.", "author": "agent"}}}),
+        json!({"jsonrpc": "2.0", "id": 15, "method": "tools/call", "params": {"name": "bael_memory_query", "arguments": {"path": temp_root, "query": "vulkan descriptor", "paths": ["shaders/pbr.slang"], "limit": 5}}}),
     ];
 
     let mut wire_in = String::new();
@@ -46,8 +59,8 @@ fn mcp_initialize_list_and_all_nine_tools() -> Result<(), Box<dyn std::error::Er
         .map(serde_json::from_str)
         .collect::<Result<Vec<_>, _>>()?;
 
-    // 13 input frames minus 1 notification = 12 responses.
-    assert_eq!(responses.len(), 12);
+    // 16 input frames minus 1 notification = 15 responses.
+    assert_eq!(responses.len(), 15);
 
     // 1. initialize
     let init = responses[0].result.as_ref().ok_or("missing init result")?;
@@ -57,7 +70,7 @@ fn mcp_initialize_list_and_all_nine_tools() -> Result<(), Box<dyn std::error::Er
     // 2. ping
     assert!(responses[1].error.is_none());
 
-    // 3. tools/list — verify all 9 tools and schemars properties exist.
+    // 3. tools/list — verify all 14 tools and schemars properties exist.
     let tools = responses[2]
         .result
         .as_ref()
@@ -76,6 +89,11 @@ fn mcp_initialize_list_and_all_nine_tools() -> Result<(), Box<dyn std::error::Er
             "bael_graph",
             "bael_impact",
             "bael_audit",
+            "bael_git_status",
+            "bael_gh_status",
+            "bael_ci_failures",
+            "bael_memory_query",
+            "bael_memory_add",
         ]
     );
     for tool in tools {
@@ -142,6 +160,25 @@ fn mcp_initialize_list_and_all_nine_tools() -> Result<(), Box<dyn std::error::Er
         .ok_or("expected findings array")?;
     assert!(findings.iter().any(|f| f["rule"] == "layer-violation"));
     assert!(findings.iter().any(|f| f["rule"] == "todo-marker"));
+
+    // 13. bael_git_status
+    let git_json: Value = serde_json::from_str(extract_text(&responses[12])?)?;
+    assert_eq!(git_json["branch"], "main");
+    assert_eq!(git_json["dirty_count"], 0);
+
+    // 14. bael_memory_add
+    let mem_add_json: Value = serde_json::from_str(extract_text(&responses[13])?)?;
+    assert_eq!(mem_add_json["id"], "bindless-vulkan-rule");
+    assert_eq!(mem_add_json["kind"], "invariant");
+
+    // 15. bael_memory_query
+    let mem_query_json: Value = serde_json::from_str(extract_text(&responses[14])?)?;
+    assert_eq!(mem_query_json["total_hits"], 1);
+    assert_eq!(
+        mem_query_json["hits"][0]["entry"]["id"],
+        "bindless-vulkan-rule"
+    );
+    assert_eq!(mem_query_json["hits"][0]["path_boosted"], true);
     Ok(())
 }
 

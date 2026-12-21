@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use bael_model::{ExportMode, FileRole, PresetName, TokenBudget};
+use bael_model::{ExportMode, FileRole, MemoryId, MemoryKind, PresetName, TokenBudget};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
 #[derive(Debug, Parser)]
@@ -34,6 +34,16 @@ pub enum Command {
     Impact(ImpactCmd),
     /// Run engineering quality audit (file length, function size, cycles, layers, markers)
     Audit(AuditCmd),
+    /// Inspect Git working tree status and commit timeline
+    Git(GitCmd),
+    /// Inspect GitHub PRs, issues, and Actions workflow runs via `gh`
+    Gh(GhCmd),
+    /// Surgically extract compiler, test, and lint failures from a failed CI run
+    CiErrors(CiErrorsCmd),
+    /// Manage shared repository agent memory (.bael/memory/)
+    Memory(MemoryCmd),
+    /// Discover or read project Markdown documentation (README, ROADMAP, docs/*.md)
+    Docs(DocsCmd),
     /// Manage tracked local repositories
     Projects(ProjectsCmd),
     /// Start the native JSON-RPC 2.0 stdio MCP server
@@ -204,6 +214,179 @@ pub struct AuditCmd {
     /// Maximum number of findings to display
     #[arg(long, default_value_t = 100)]
     pub limit: usize,
+    /// Output structured JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct GitCmd {
+    #[command(subcommand)]
+    pub action: GitAction,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum GitAction {
+    /// Show Git branch, HEAD SHA, ahead/behind, staged/modified/untracked files, and remote
+    Status {
+        /// Repository root directory (defaults to current directory)
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Output structured JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show recent commit history
+    Timeline {
+        /// Repository root directory (defaults to current directory)
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Maximum number of commits to show
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+        /// Output structured JSON
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Debug, Args)]
+pub struct GhCmd {
+    #[command(subcommand)]
+    pub action: GhAction,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum GhAction {
+    /// Show open PRs, open issues, and recent GitHub Actions runs
+    Status {
+        /// Repository root directory (defaults to current directory)
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Maximum entries per section (PRs, issues, CI runs)
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+        /// Output structured JSON
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Debug, Args)]
+pub struct CiErrorsCmd {
+    /// Repository root directory (defaults to current directory)
+    #[arg(default_value = ".")]
+    pub path: PathBuf,
+    /// Pull request number whose latest failed run to inspect
+    #[arg(long, conflicts_with = "run")]
+    pub pr: Option<u64>,
+    /// Explicit GitHub Actions run ID to inspect
+    #[arg(long, conflicts_with = "pr")]
+    pub run: Option<u64>,
+    /// Maximum total failure log lines to extract
+    #[arg(long, default_value_t = 120)]
+    pub max_lines: usize,
+    /// Output structured JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct MemoryCmd {
+    #[command(subcommand)]
+    pub action: MemoryAction,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum MemoryAction {
+    /// List shared memory entries in .bael/memory/
+    List {
+        /// Repository root directory (defaults to current directory)
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Filter by kind (decision, invariant, pitfall, note)
+        #[arg(long)]
+        kind: Option<MemoryKind>,
+        /// Filter by tag (case-insensitive)
+        #[arg(long)]
+        tag: Option<String>,
+        /// Output structured JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Ranked BM25 search across shared memory entries
+    Search {
+        /// Repository root directory (defaults to current directory)
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Search query text
+        #[arg(short = 'q', long, default_value = "")]
+        query: String,
+        /// Optional kind filter (decision, invariant, pitfall, note)
+        #[arg(long)]
+        kind: Option<MemoryKind>,
+        /// Optional repository-relative paths to boost scoped memories (comma-separated or repeatable)
+        #[arg(long, value_delimiter = ',')]
+        paths: Vec<String>,
+        /// Maximum number of ranked hits to return
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+        /// Output structured JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Add a new shared memory entry in .bael/memory/<id>.md
+    Add {
+        /// Repository root directory (defaults to current directory)
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Concise title for the memory entry
+        #[arg(long)]
+        title: String,
+        /// Classification kind (decision, invariant, pitfall, note)
+        #[arg(long, default_value = "note")]
+        kind: MemoryKind,
+        /// Tags (comma-separated or repeatable)
+        #[arg(long, value_delimiter = ',')]
+        tags: Vec<String>,
+        /// Scoped repository-relative paths (comma-separated or repeatable)
+        #[arg(long, value_delimiter = ',')]
+        paths: Vec<String>,
+        /// Markdown body content
+        #[arg(long)]
+        body: String,
+        /// Optional author or agent name
+        #[arg(long)]
+        author: Option<String>,
+        /// Optional explicit lowercase slug ID ([a-z0-9_-])
+        #[arg(long)]
+        id: Option<MemoryId>,
+        /// Output structured JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Delete a shared memory entry by ID
+    Delete {
+        /// Repository root directory (defaults to current directory)
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Memory entry ID to delete
+        #[arg(long)]
+        id: MemoryId,
+        /// Output structured JSON
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Debug, Args)]
+pub struct DocsCmd {
+    /// Repository root directory (defaults to current directory)
+    #[arg(default_value = ".")]
+    pub path: PathBuf,
+    /// Optional repository-relative doc path to read in full (e.g. README.md or docs/ARCHITECTURE.md)
+    #[arg(long)]
+    pub read: Option<String>,
     /// Output structured JSON
     #[arg(long)]
     pub json: bool,
