@@ -3,8 +3,7 @@
 
 import type { AgentIntegrationInfo, BaelConfig, FileEntry } from "./types";
 
-export const FIXTURE_ROOT =
-  "/home/calin/Proyectos/GitHub/bael/tests/fixtures/sample_polyglot";
+export const FIXTURE_ROOT = "tests/fixtures/sample_polyglot";
 
 export interface FixtureFile extends FileEntry {
   content: string;

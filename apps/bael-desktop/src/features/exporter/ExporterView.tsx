@@ -319,7 +319,10 @@ export function ExporterView({
                 key={opt.id}
                 type="button"
                 aria-pressed={mode === opt.id}
-                onClick={() => setMode(opt.id)}
+                onClick={() => {
+                  setActivePreset(null);
+                  setMode(opt.id);
+                }}
                 className={`h-6 px-2.5 rounded-[5px] text-[12px] font-medium cursor-pointer transition-colors border-0 ${
                   mode === opt.id
                     ? "bg-[var(--bg-active)] text-[var(--text-primary)]"
@@ -334,7 +337,10 @@ export function ExporterView({
           <div className="flex flex-wrap items-center gap-3">
             <Checkbox
               checked={includeToc}
-              onChange={setIncludeToc}
+              onChange={(checked) => {
+                setActivePreset(null);
+                setIncludeToc(checked);
+              }}
               label="Include TOC"
               disabled={mode !== "full"}
             />
@@ -349,7 +355,10 @@ export function ExporterView({
                     key={opt.label}
                     type="button"
                     aria-pressed={budget === opt.value}
-                    onClick={() => setBudget(opt.value)}
+                    onClick={() => {
+                      setActivePreset(null);
+                      setBudget(opt.value);
+                    }}
                     className={`h-6 px-2 rounded-[5px] font-mono-tabular text-[11px] cursor-pointer transition-colors border-0 ${
                       budget === opt.value
                         ? "bg-[var(--accent-cyan-soft)] text-[#7dd3fc]"

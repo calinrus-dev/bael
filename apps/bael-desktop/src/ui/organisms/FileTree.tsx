@@ -131,6 +131,11 @@ export function FileTree({
     });
   }, [files, selectedRoles, search]);
 
+  const visibleSelectedCount = useMemo(
+    () => visibleFiles.filter((f) => selectedPaths.has(f.path)).length,
+    [visibleFiles, selectedPaths],
+  );
+
   const roots = useMemo(() => buildTree(visibleFiles), [visibleFiles]);
 
   const allDirIds = useMemo(() => {
@@ -222,7 +227,8 @@ export function FileTree({
 
       <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
         <span className="font-mono-tabular">
-          {selectedPaths.size} / {visibleFiles.length} visible selected
+          {visibleSelectedCount} / {visibleFiles.length} visible selected
+          {selectedPaths.size !== visibleSelectedCount ? ` (${selectedPaths.size} total)` : ""}
         </span>
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" onClick={selectAllVisible}>
