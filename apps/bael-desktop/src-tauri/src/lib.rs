@@ -1,4 +1,5 @@
 mod commands;
+mod commands_analysis;
 mod registry;
 
 #[cfg(target_os = "windows")]
@@ -25,6 +26,11 @@ pub fn run() {
             commands::copy_markdown,
             commands::save_markdown,
             commands::get_agent_status,
+            commands_analysis::outline_file,
+            commands_analysis::slice_symbol,
+            commands_analysis::build_graph,
+            commands_analysis::compute_impact,
+            commands_analysis::run_audit,
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {

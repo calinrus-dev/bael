@@ -30,9 +30,19 @@ const BUDGET_OPTIONS: Array<{ label: string; value: number | null }> = [
 
 const MODE_OPTIONS: Array<{ id: ExportMode; label: string }> = [
   { id: "full", label: "Full" },
+  { id: "skeleton", label: "Skeleton" },
   { id: "tree", label: "Tree" },
   { id: "diff", label: "Diff" },
 ];
+
+function resolveInitialMode(): ExportMode {
+  if (typeof window === "undefined") return "full";
+  const param = new URLSearchParams(window.location.search).get("mode");
+  if (param === "full" || param === "skeleton" || param === "tree" || param === "diff") {
+    return param;
+  }
+  return "full";
+}
 
 export function ExporterView({
   snapshot,
@@ -43,7 +53,7 @@ export function ExporterView({
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(() => new Set());
   const [selectedRoles, setSelectedRoles] = useState<FileRole[]>([]);
   const [activePreset, setActivePreset] = useState<string | null>(null);
-  const [mode, setMode] = useState<ExportMode>("full");
+  const [mode, setMode] = useState<ExportMode>(resolveInitialMode);
   const [includeToc, setIncludeToc] = useState<boolean>(true);
   const [budget, setBudget] = useState<number | null>(128_000);
   const [packOutput, setPackOutput] = useState<PackOutput | null>(null);
@@ -181,6 +191,19 @@ export function ExporterView({
       .sort((a, b) => b.tokens - a.tokens);
   }, [packOutput]);
 
+  const skeletonSavings = useMemo(() => {
+    if (mode !== "skeleton" || !snapshot || !packOutput) return null;
+    const rawByPath = new Map(snapshot.files.map((f) => [f.path, f.tokens]));
+    let fullTokens = 0;
+    for (const inc of packOutput.included_files) {
+      fullTokens += rawByPath.get(inc.path) ?? inc.tokens;
+    }
+    if (fullTokens <= 0) return null;
+    const saved = Math.max(0, fullTokens - packOutput.total_tokens);
+    const pct = Math.round((saved / fullTokens) * 100);
+    return { saved, pct, fullTokens };
+  }, [mode, snapshot, packOutput]);
+
   async function handleCopyTree() {
     if (!snapshot) return;
     const out = await packContext({
@@ -281,6 +304,11 @@ export function ExporterView({
         icon={<Layers size={14} />}
         actions={
           <div className="flex items-center gap-1.5">
+            {skeletonSavings ? (
+              <Badge tone="emerald" mono>
+                -{skeletonSavings.pct}% tokens (~{formatCompact(skeletonSavings.saved)} saved)
+              </Badge>
+            ) : null}
             {packing ? <Badge tone="cyan">Syncing</Badge> : null}
             {saveFeedback ? <Badge tone="emerald">{saveFeedback}</Badge> : null}
             <Button
@@ -342,7 +370,7 @@ export function ExporterView({
                 setIncludeToc(checked);
               }}
               label="Include TOC"
-              disabled={mode !== "full"}
+              disabled={mode !== "full" && mode !== "skeleton"}
             />
 
             <div className="flex items-center gap-1.5">

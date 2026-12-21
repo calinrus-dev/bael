@@ -16,6 +16,9 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 bael-model = { path = "../../../crates/bael-model" }
 bael-scan = { path = "../../../crates/bael-scan" }
+bael-ast = { path = "../../../crates/bael-ast" }
+bael-graph = { path = "../../../crates/bael-graph" }
+bael-audit = { path = "../../../crates/bael-audit" }
 bael-pack = { path = "../../../crates/bael-pack" }
 bael-mcp = { path = "../../../crates/bael-mcp" }
 

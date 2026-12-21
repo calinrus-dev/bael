@@ -2,19 +2,29 @@ import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type {
   AgentIntegrationInfo,
+  AuditReport,
+  DependencyGraph,
+  FileOutline,
+  ImpactReport,
   PackCommandArgs,
   PackOutput,
   ProjectCardData,
   ProjectRecord,
+  SymbolSlice,
   WorkspaceSnapshot,
 } from "./types";
 import {
   previewAddProject,
   previewAgentInfo,
+  previewBuildGraph,
+  previewComputeImpact,
   previewListProjects,
   previewLoadSnapshot,
+  previewOutlineFile,
   previewPackContext,
   previewRemoveProject,
+  previewRunAudit,
+  previewSliceSymbol,
 } from "./previewFixture";
 
 declare global {
@@ -125,4 +135,57 @@ export async function getAgentStatus(): Promise<AgentIntegrationInfo> {
     return previewAgentInfo();
   }
   return invoke<AgentIntegrationInfo>("get_agent_status");
+}
+
+export async function outlineFile(root: string, file: string): Promise<FileOutline> {
+  if (!isTauriRuntime()) {
+    return previewOutlineFile(file);
+  }
+  return invoke<FileOutline>("outline_file", { root, file });
+}
+
+export async function sliceSymbol(
+  root: string,
+  file: string,
+  symbol: string,
+): Promise<SymbolSlice[]> {
+  if (!isTauriRuntime()) {
+    return previewSliceSymbol(file, symbol);
+  }
+  return invoke<SymbolSlice[]>("slice_symbol", { root, file, symbol });
+}
+
+export async function buildGraph(root: string): Promise<DependencyGraph> {
+  if (!isTauriRuntime()) {
+    return previewBuildGraph();
+  }
+  return invoke<DependencyGraph>("build_graph", { root });
+}
+
+export async function computeImpact(
+  root: string,
+  target: string,
+  maxDepth?: number | null,
+): Promise<ImpactReport> {
+  if (!isTauriRuntime()) {
+    return previewComputeImpact(target, maxDepth);
+  }
+  return invoke<ImpactReport>("compute_impact", {
+    root,
+    target,
+    maxDepth: maxDepth ?? null,
+  });
+}
+
+export async function runAudit(
+  root: string,
+  rulesPath?: string | null,
+): Promise<AuditReport> {
+  if (!isTauriRuntime()) {
+    return previewRunAudit();
+  }
+  return invoke<AuditReport>("run_audit", {
+    root,
+    rulesPath: rulesPath ?? null,
+  });
 }

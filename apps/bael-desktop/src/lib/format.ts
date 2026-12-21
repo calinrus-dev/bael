@@ -1,4 +1,4 @@
-import type { FileRole, Language } from "./types";
+import type { AuditSeverity, FileRole, Language, SymbolKind } from "./types";
 
 export function formatNumber(n: number): string {
   return n.toLocaleString("en-US");
@@ -59,3 +59,35 @@ export const FILTERABLE_ROLES: FileRole[] = [
   "script",
   "config",
 ];
+
+export const SYMBOL_KIND_META: Record<
+  SymbolKind,
+  { short: string; label: string; tone: "emerald" | "cyan" | "amber" | "coral" | "violet" | "neutral" }
+> = {
+  function: { short: "fn", label: "Function", tone: "emerald" },
+  method: { short: "method", label: "Method", tone: "emerald" },
+  struct: { short: "struct", label: "Struct", tone: "cyan" },
+  class: { short: "class", label: "Class", tone: "cyan" },
+  enum: { short: "enum", label: "Enum", tone: "amber" },
+  union: { short: "union", label: "Union", tone: "amber" },
+  trait: { short: "trait", label: "Trait", tone: "violet" },
+  interface: { short: "iface", label: "Interface", tone: "violet" },
+  type_alias: { short: "type", label: "Type Alias", tone: "cyan" },
+  constant: { short: "const", label: "Constant", tone: "amber" },
+  module: { short: "mod", label: "Module", tone: "neutral" },
+  namespace: { short: "ns", label: "Namespace", tone: "neutral" },
+  shader_entry: { short: "shader", label: "Shader Entry", tone: "coral" },
+  c_buffer: { short: "cbuffer", label: "CBuffer", tone: "cyan" },
+  parameter_block: { short: "pblock", label: "Param Block", tone: "cyan" },
+  macro: { short: "macro", label: "Macro", tone: "amber" },
+  heading: { short: "h", label: "Heading", tone: "neutral" },
+};
+
+export const SEVERITY_META: Record<
+  AuditSeverity,
+  { label: string; tone: "coral" | "amber" | "cyan" }
+> = {
+  error: { label: "Error", tone: "coral" },
+  warning: { label: "Warning", tone: "amber" },
+  info: { label: "Info", tone: "cyan" },
+};

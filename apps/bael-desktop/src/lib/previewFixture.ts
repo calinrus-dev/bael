@@ -1,6 +1,7 @@
 // Browser-only preview bridge backed by real `bael` output from `tests/fixtures/sample_polyglot`.
 // Never executed inside the Tauri desktop runtime (`window.__TAURI_INTERNALS__`).
 
+import { FIXTURE_AUDIT, FIXTURE_GRAPH } from "./previewFixtureAnalysis";
 import {
   buildPreviewAgentInfo,
   FIXTURE_CONFIG,
@@ -8,11 +9,17 @@ import {
   FIXTURE_ROOT,
   type FixtureFile,
 } from "./previewFixtureData";
+import { FIXTURE_OUTLINES } from "./previewFixtureOutlines";
 import type {
   AgentIntegrationInfo,
+  AuditReport,
+  DependencyGraph,
   DirStats,
   FileEntry,
+  FileOutline,
   Hotspot,
+  ImpactNode,
+  ImpactReport,
   LanguageStats,
   PackCommandArgs,
   PackOutput,
@@ -20,6 +27,7 @@ import type {
   ProjectOverview,
   ProjectRecord,
   RoleStats,
+  SymbolSlice,
   WorkspaceSnapshot,
 } from "./types";
 
@@ -32,7 +40,9 @@ function computeSnapshot(
   lineThreshold = FIXTURE_CONFIG.line_threshold,
   topHotspots = 20,
 ): WorkspaceSnapshot {
-  const files: FileEntry[] = FIXTURE_FILES.map(({ content: _c, fence: _f, ...rest }) => rest);
+  const files: FileEntry[] = FIXTURE_FILES.map(
+    ({ content: _c, skeleton: _s, fence: _f, ...rest }) => rest,
+  );
   const total_files = files.length;
   const total_lines = files.reduce((s, f) => s + f.lines, 0);
   const total_bytes = files.reduce((s, f) => s + f.bytes, 0);
@@ -182,6 +192,10 @@ export function previewLoadSnapshot(
   return computeSnapshot(root, lineThreshold, topHotspots);
 }
 
+function estimateTokens(text: string): number {
+  return Math.max(1, Math.ceil(text.length / 3.6));
+}
+
 export function previewPackContext(args: PackCommandArgs): PackOutput {
   const preset = args.preset
     ? FIXTURE_CONFIG.presets.find((p) => p.name === args.preset)
@@ -233,7 +247,9 @@ export function previewPackContext(args: PackCommandArgs): PackOutput {
     return {
       mode: "tree",
       markdown: lines.join("\n"),
-      included_files: filtered.map(({ content: _c, fence: _f, bytes: _b, ...rest }) => rest),
+      included_files: filtered.map(
+        ({ content: _c, skeleton: _s, fence: _f, bytes: _b, ...rest }) => rest,
+      ),
       omitted_files: [],
       total_files: filtered.length,
       total_lines,
@@ -242,34 +258,40 @@ export function previewPackContext(args: PackCommandArgs): PackOutput {
     };
   }
 
-  const included: FixtureFile[] = [];
+  const isSkeleton = mode === "skeleton";
+  const included: Array<{ file: FixtureFile; body: string; lines: number; tokens: number }> = [];
   const omitted: PackOutput["omitted_files"] = [];
   let usedTokens = 0;
   let truncated = false;
   for (const f of filtered) {
-    if (truncated || (budget !== null && usedTokens + f.tokens > budget)) {
+    const body = isSkeleton ? f.skeleton : f.content;
+    const lines = body ? body.split("\n").length : 0;
+    const tokens = isSkeleton ? estimateTokens(body) : f.tokens;
+    if (truncated || (budget !== null && usedTokens + tokens > budget)) {
       truncated = true;
-      omitted.push({ path: f.path, tokens: f.tokens, reason: "budget_exceeded" });
+      omitted.push({ path: f.path, tokens, reason: "budget_exceeded" });
       continue;
     }
-    usedTokens += f.tokens;
-    included.push(f);
+    usedTokens += tokens;
+    included.push({ file: f, body, lines, tokens });
   }
 
-  const total_lines = included.reduce((s, f) => s + f.lines, 0);
+  const total_lines = included.reduce((s, item) => s + item.lines, 0);
   const md: string[] = [
     "# sample_polyglot — Context Pack",
     "",
-    `> Mode: \`full\` | Files: ${included.length} | Lines: ${total_lines} | Estimated tokens: ~${usedTokens}`,
+    `> Mode: \`${mode}\` | Files: ${included.length} | Lines: ${total_lines} | Estimated tokens: ~${usedTokens}`,
   ];
   if (includeToc && included.length > 0) {
     md.push("", "## Table of Contents", "");
-    for (const f of included) {
-      md.push(`- \`${f.path}\` (${f.role}, ${f.lines} L, ~${f.tokens} tok)`);
+    for (const item of included) {
+      md.push(
+        `- \`${item.file.path}\` (${item.file.role}, ${item.lines} L, ~${item.tokens} tok)`,
+      );
     }
   }
-  for (const f of included) {
-    md.push("", `## ${f.path}`, "", `\`\`\`${f.fence}`, f.content, "```");
+  for (const item of included) {
+    md.push("", `## ${item.file.path}`, "", `\`\`\`${item.file.fence}`, item.body, "```");
   }
   if (omitted.length > 0) {
     md.push("", "## Omitted Files", "");
@@ -280,9 +302,15 @@ export function previewPackContext(args: PackCommandArgs): PackOutput {
   md.push("");
 
   return {
-    mode: "full",
+    mode,
     markdown: md.join("\n"),
-    included_files: included.map(({ content: _c, fence: _f, bytes: _b, ...rest }) => rest),
+    included_files: included.map(({ file, lines, tokens }) => ({
+      path: file.path,
+      language: file.language,
+      role: file.role,
+      lines,
+      tokens,
+    })),
     omitted_files: omitted,
     total_files: included.length,
     total_lines,
@@ -293,4 +321,121 @@ export function previewPackContext(args: PackCommandArgs): PackOutput {
 
 export function previewAgentInfo(): AgentIntegrationInfo {
   return buildPreviewAgentInfo();
+}
+
+export function previewBuildGraph(): DependencyGraph {
+  return FIXTURE_GRAPH;
+}
+
+export function previewRunAudit(): AuditReport {
+  return FIXTURE_AUDIT;
+}
+
+export function previewOutlineFile(file: string): FileOutline {
+  const hit = FIXTURE_OUTLINES[file];
+  if (hit) return hit;
+  return { path: file, language: "other", total_lines: 0, symbols: [] };
+}
+
+export function previewSliceSymbol(file: string, query: string): SymbolSlice[] {
+  const outline = FIXTURE_OUTLINES[file];
+  const fixture = FIXTURE_FILES.find((f) => f.path === file);
+  if (!outline || !fixture) {
+    throw new Error(`symbol \`${query}\` not found in \`${file}\``);
+  }
+  const q = query.trim();
+  let matched = outline.symbols.filter((s) => s.qualified_name === q);
+  if (matched.length === 0) {
+    matched = outline.symbols.filter(
+      (s) =>
+        s.name === q ||
+        s.qualified_name.endsWith(`::${q}`) ||
+        s.qualified_name.endsWith(`.${q}`),
+    );
+  }
+  if (matched.length === 0) {
+    const lower = q.toLowerCase();
+    matched = outline.symbols.filter(
+      (s) => s.qualified_name.toLowerCase() === lower || s.name.toLowerCase() === lower,
+    );
+  }
+  if (matched.length === 0) {
+    throw new Error(`symbol \`${query}\` not found in \`${file}\``);
+  }
+
+  const lines = fixture.content.split("\n");
+  return matched.map((sym) => {
+    const startIdx = Math.max(0, sym.range.start - 1);
+    const endIdx = Math.min(lines.length, sym.range.end);
+    const width = Math.max(3, String(Math.max(1, endIdx)).length);
+    const numbered = lines
+      .slice(startIdx, endIdx)
+      .map((line, i) => `${String(startIdx + i + 1).padStart(width, " ")} | ${line}`)
+      .join("\n");
+    return {
+      path: file,
+      language: fixture.language,
+      symbol: sym,
+      code: numbered,
+    };
+  });
+}
+
+export function previewComputeImpact(target: string, maxDepth?: number | null): ImpactReport {
+  const byPath = new Map(FIXTURE_GRAPH.nodes.map((n) => [n.path, n]));
+  if (!byPath.has(target)) {
+    throw new Error(`file not found: ${target}`);
+  }
+  const revAdj = new Map<string, string[]>();
+  for (const e of FIXTURE_GRAPH.edges) {
+    const list = revAdj.get(e.to) ?? [];
+    if (!list.includes(e.from)) list.push(e.from);
+    revAdj.set(e.to, list);
+  }
+  for (const list of revAdj.values()) list.sort();
+
+  const limit = maxDepth ?? Number.MAX_SAFE_INTEGER;
+  const visited = new Map<string, number>([[target, 0]]);
+  const queue: Array<[string, number]> = [[target, 0]];
+  while (queue.length > 0) {
+    const next = queue.shift();
+    if (!next) break;
+    const [curr, depth] = next;
+    if (depth >= limit) continue;
+    for (const dep of revAdj.get(curr) ?? []) {
+      if (!visited.has(dep)) {
+        visited.set(dep, depth + 1);
+        queue.push([dep, depth + 1]);
+      }
+    }
+  }
+
+  const nodes: ImpactNode[] = [];
+  const direct_dependents: string[] = [];
+  const transitive_dependents: string[] = [];
+  const affected_tests: string[] = [];
+  for (const [path, depth] of visited.entries()) {
+    if (depth === 0) continue;
+    const node = byPath.get(path);
+    if (!node) continue;
+    const is_test = node.role === "test";
+    if (is_test) affected_tests.push(path);
+    else if (depth === 1) direct_dependents.push(path);
+    else transitive_dependents.push(path);
+    nodes.push({ path, depth, role: node.role, is_test });
+  }
+  direct_dependents.sort();
+  transitive_dependents.sort();
+  affected_tests.sort();
+  nodes.sort((a, b) => a.depth - b.depth || a.path.localeCompare(b.path));
+
+  return {
+    target,
+    max_depth: maxDepth ?? null,
+    direct_dependents,
+    transitive_dependents,
+    affected_tests,
+    nodes,
+    total_affected: nodes.length,
+  };
 }
