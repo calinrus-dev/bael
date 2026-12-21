@@ -52,7 +52,10 @@ pub(crate) fn scan_markers(source: &str, language: Language) -> Vec<MarkerHit> {
             continue;
         }
         if let Some((tag, rest)) = find_marker_in_comment(&comment) {
-            let trimmed = rest.trim().trim_end_matches("*/").trim();
+            let trimmed = rest
+                .trim_start_matches(|c: char| c.is_whitespace() || c == ':' || c == '-')
+                .trim_end_matches("*/")
+                .trim();
             let snippet = truncate_snippet(trimmed, 100);
             hits.push(MarkerHit {
                 line: idx + 1,
@@ -143,7 +146,7 @@ fn find_marker_in_comment(comment: &str) -> Option<(&'static str, &str)> {
             let left_ok = start == 0 || !is_word_byte(bytes[start - 1]);
             let right_ok = end == bytes.len() || !is_word_byte(bytes[end]);
             if left_ok && right_ok {
-                return Some((marker, &comment[start..]));
+                return Some((marker, &comment[end..]));
             }
             search_from = end;
         }

@@ -261,9 +261,9 @@ export function AuditView({ snapshot, onInspectFile }: AuditViewProps) {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by path, rule, symbol..."
+            placeholder="Filter path, rule, symbol..."
             icon={<Search size={13} />}
-            className="w-60"
+            className="w-64"
             aria-label="Filter audit findings"
           />
         </div>

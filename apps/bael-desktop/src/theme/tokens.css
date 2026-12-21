@@ -142,7 +142,6 @@ body,
   background-color: var(--bg-panel);
   color: #062117;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 .bael-checkbox:hover:not(:disabled) {
@@ -160,6 +159,10 @@ body,
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .bael-checkbox {
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+
   .bael-checkbox::before {
     transition: scale 110ms ease;
   }

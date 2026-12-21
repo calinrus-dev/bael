@@ -130,13 +130,18 @@ pub fn audit_scan(
         // 3. TODO / FIXME / HACK / XXX markers.
         if need_markers {
             for hit in scan_markers(&source, entry.language) {
+                let message = if hit.snippet.is_empty() {
+                    hit.tag.to_owned()
+                } else {
+                    format!("{}: {}", hit.tag, hit.snippet)
+                };
                 findings.push(AuditFinding {
                     severity: AuditSeverity::Info,
                     rule: rule_todo.clone(),
                     path: Some(entry.path.clone()),
                     line: Some(hit.line),
                     symbol: None,
-                    message: format!("{}: {}", hit.tag, hit.snippet),
+                    message,
                 });
             }
         }

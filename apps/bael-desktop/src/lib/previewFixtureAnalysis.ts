@@ -220,7 +220,7 @@ export const FIXTURE_AUDIT: AuditReport = {
       "path": "src/sim.rs",
       "line": 7,
       "symbol": null,
-      "message": "TODO: TODO: add adaptive sub-stepping for high-velocity bodies"
+      "message": "TODO: add adaptive sub-stepping for high-velocity bodies"
     }
   ]
 };

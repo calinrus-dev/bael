@@ -69,6 +69,13 @@ reason = "packages must stay freestanding and never depend on runtime"
     assert!(has_rule("function-too-long", AuditSeverity::Warning));
     assert!(has_rule("todo-marker", AuditSeverity::Info));
 
+    let todo_finding = report
+        .findings
+        .iter()
+        .find(|f| f.rule.as_str() == "todo-marker")
+        .ok_or("missing todo-marker finding")?;
+    assert_eq!(todo_finding.message, "TODO: split physics step");
+
     // Deterministic ordering: errors precede warnings precede info.
     for pair in report.findings.windows(2) {
         assert!(pair[0].severity <= pair[1].severity);
