@@ -1,0 +1,28 @@
+[package]
+name = "bael-pack"
+description = "Deterministic Markdown, tree, and git diff context exporter with presets and clipboard support for Bael"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["clipboard"]
+clipboard = ["dep:arboard"]
+
+[dependencies]
+arboard = { workspace = true, optional = true }
+bael-model.workspace = true
+bael-scan.workspace = true
+globset.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+proptest.workspace = true
+tempfile.workspace = true

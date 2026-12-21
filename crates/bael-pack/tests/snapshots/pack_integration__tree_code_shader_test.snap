@@ -1,0 +1,24 @@
+---
+source: crates/bael-pack/tests/pack_integration.rs
+expression: out.markdown
+---
+# sample_polyglot — Repository Tree
+
+> Mode: `tree` | Files: 9 | Lines: 66 | Estimated tokens: ~650
+
+```text
+. (9 files, 66 L, ~650 tok)
+├── shaders/ (2 files, 18 L)
+│   ├── pbr.slang [shader · 10 L]
+│   └── post.glsl [shader · 8 L]
+├── src/ (4 files, 32 L)
+│   ├── kernel.mojo [code · 7 L]
+│   ├── main.rs [code · 8 L]
+│   ├── math.c [code · 11 L]
+│   └── math.h [code · 6 L]
+├── tests/ (2 files, 7 L)
+│   ├── math_test.rs [test · 4 L]
+│   └── test_kernel.py [test · 3 L]
+└── web/ (1 file, 9 L)
+    └── client.ts [code · 9 L]
+```

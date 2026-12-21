@@ -1,0 +1,17 @@
+line_threshold = 20
+
+[[presets]]
+name = "shaders"
+description = "All GPU shader sources"
+roles = ["shader"]
+mode = "full"
+include_toc = true
+
+[[presets]]
+name = "core-code"
+description = "Native engine sources in src/"
+paths = ["src"]
+roles = ["code"]
+mode = "full"
+budget = 4000
+include_toc = true

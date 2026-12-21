@@ -1,0 +1,43 @@
+# Agents & MCP Integration
+
+Bael exposes identical repository intelligence to **Antigravity**, **Codex**, and **Claude Code** via a native JSON-RPC 2.0 stdio MCP server (`bael mcp`) and deterministic CLI output (`--json` / `--md`).
+
+## Exposed MCP Tools
+
+| Tool | Purpose | Key Parameters |
+| --- | --- | --- |
+| `bael_overview` | Compact ~400-token repository digest | `path`, `top_hotspots?`, `line_threshold?` |
+| `bael_tree` | Filtered Unicode directory tree with line counts & roles | `path`, `depth?`, `roles?` |
+| `bael_stats` | Full language/role breakdown, directory tree, and hotspots | `path`, `top?`, `threshold?` |
+| `bael_pack` | Token-budgeted Markdown (`full`, `tree`, or `diff`) | `path`, `paths?`, `globs?`, `roles?`, `preset?`, `mode?`, `budget?`, `toc?`, `diff_base?` |
+
+All tool input schemas are derived directly from Rust structs using `schemars`, preventing drift between documentation, schema, and runtime validation.
+
+## Automated Installation
+
+Preview what will be installed without writing files:
+
+```bash
+bael agent install --target all --dry-run
+```
+
+Install adapters for one or all runtimes:
+
+```bash
+bael agent install --target antigravity
+bael agent install --target codex
+bael agent install --target claude
+bael agent install --target all
+```
+
+Verify installation state:
+
+```bash
+bael agent doctor
+```
+
+## Adapter Sources
+
+- Antigravity skill: [agents/antigravity/SKILL.md](../agents/antigravity/SKILL.md)
+- Codex instructions snippet: [agents/codex/AGENTS_SNIPPET.md](../agents/codex/AGENTS_SNIPPET.md)
+- Claude Code skill: [agents/claude/SKILL.md](../agents/claude/SKILL.md)

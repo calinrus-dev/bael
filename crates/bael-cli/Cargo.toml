@@ -1,0 +1,30 @@
+[package]
+name = "bael-cli"
+description = "Single-binary CLI, MCP server, project registry, and agent installer for Bael"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "bael"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+bael-mcp.workspace = true
+bael-model.workspace = true
+bael-pack.workspace = true
+bael-scan.workspace = true
+clap.workspace = true
+directories.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

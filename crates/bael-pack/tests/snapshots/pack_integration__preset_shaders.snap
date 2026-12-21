@@ -1,0 +1,40 @@
+---
+source: crates/bael-pack/tests/pack_integration.rs
+expression: shader_out.markdown
+---
+# sample_polyglot — Context Pack
+
+> Mode: `full` | Files: 2 | Lines: 18 | Estimated tokens: ~179
+
+## Table of Contents
+
+- `shaders/pbr.slang` (shader, 10 L, ~116 tok)
+- `shaders/post.glsl` (shader, 8 L, ~63 tok)
+
+## shaders/pbr.slang
+
+```slang
+struct SurfaceInput {
+    float3 normal;
+    float roughness;
+};
+
+[shader("fragment")]
+float4 pbrMain(SurfaceInput input) : SV_Target {
+    float ndotl = max(dot(normalize(input.normal), float3(0.0, 1.0, 0.0)), 0.0);
+    return float4(ndotl, ndotl, ndotl, 1.0);
+}
+```
+
+## shaders/post.glsl
+
+```glsl
+#version 460 core
+
+layout(location = 0) in vec2 v_uv;
+layout(location = 0) out vec4 o_color;
+
+void main() {
+    o_color = vec4(v_uv, 0.5, 1.0);
+}
+```

@@ -1,0 +1,4 @@
+# Ignored build outputs
+build/
+*.tmp
+generated/

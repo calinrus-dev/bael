@@ -1,0 +1,23 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+
+# Bael local cache
+.bael/local/
+
+# Desktop app build artifacts
+apps/bael-desktop/node_modules/
+apps/bael-desktop/dist/
+apps/bael-desktop/src-tauri/target/
+
+# Snapshots pending review
+*.snap.new
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
